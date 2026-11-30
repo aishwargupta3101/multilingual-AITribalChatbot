@@ -169,13 +169,27 @@ def _extract_text(payload: Any) -> str:
 class RunPodLLM:
     """Async RunPod Serverless client with queue polling and LangChain interfaces."""
 
-    def __init__(self) -> None:
-        self.endpoint_id = settings.RUNPOD_ENDPOINT_ID.strip()
-        self.api_key = settings.RUNPOD_API_KEY.strip()
-        self.timeout = float(settings.RUNPOD_TIMEOUT_SECONDS)
-        self.poll_interval = max(0.5, float(settings.RUNPOD_POLL_INTERVAL_SECONDS))
-        self.max_tokens = min(1024, max(128, int(getattr(settings, "RUNPOD_MAX_TOKENS", 1024))))
-        self.temperature = float(getattr(settings, "RUNPOD_TEMPERATURE", 0.3))
+    def __init__(
+        self,
+        endpoint_id: str | None = None,
+        api_key: str | None = None,
+        timeout: float | None = None,
+        poll_interval: float | None = None,
+        max_tokens: int | None = None,
+        temperature: float | None = None,
+    ) -> None:
+        # Defaults preserve the original chat endpoint configuration.
+        self.endpoint_id = (settings.RUNPOD_ENDPOINT_ID if endpoint_id is None else endpoint_id).strip()
+        self.api_key = (settings.RUNPOD_API_KEY if api_key is None else api_key).strip()
+        self.timeout = float(settings.RUNPOD_TIMEOUT_SECONDS if timeout is None else timeout)
+        selected_poll_interval = (
+            settings.RUNPOD_POLL_INTERVAL_SECONDS if poll_interval is None else poll_interval
+        )
+        self.poll_interval = max(0.5, float(selected_poll_interval))
+        selected_max_tokens = settings.RUNPOD_MAX_TOKENS if max_tokens is None else max_tokens
+        self.max_tokens = min(1024, max(128, int(selected_max_tokens)))
+        selected_temperature = settings.RUNPOD_TEMPERATURE if temperature is None else temperature
+        self.temperature = float(selected_temperature)
         self.base_url = f"https://api.runpod.ai/v2/{self.endpoint_id}" if self.endpoint_id else ""
 
     @property
@@ -184,7 +198,7 @@ class RunPodLLM:
 
     async def ainvoke(self, messages: list[BaseMessage]) -> AIMessage:
         if not self.configured:
-            raise RuntimeError("RunPod is not configured. Set RUNPOD_ENDPOINT_ID and RUNPOD_API_KEY.")
+            raise RuntimeError("RunPod is not configured. Set the endpoint ID and API key for this service.")
 
         prompt = _fit_prompt_to_context(messages, self.max_tokens)
         headers = {"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"}
@@ -208,7 +222,7 @@ class RunPodLLM:
             if not job_id:
                 raise RuntimeError(f"RunPod did not return a job ID: {str(job)[:500]}")
 
-            logger.info("RunPod job submitted | job_id=%s | model=Qwen3-4B", job_id)
+            logger.info("RunPod job submitted | job_id=%s | endpoint_id=%s", job_id, self.endpoint_id)
             deadline = started + self.timeout
             while time.monotonic() < deadline:
                 await asyncio.sleep(self.poll_interval)

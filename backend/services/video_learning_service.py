@@ -5,8 +5,8 @@ import re
 from urllib.parse import urlparse, parse_qs
 
 from backend.config.logger import logger
-from langchain_core.messages import HumanMessage
 from backend.config.settings import settings
+from langchain_core.messages.utils import convert_to_messages
 from backend.llm.runpod_client import RunPodLLM
 from backend.services.translation_service import translation_service
 from backend.database.connection import mongodb
@@ -27,7 +27,8 @@ _VIDEO_LESSON_SEMAPHORE = asyncio.Semaphore(1)
 _VIDEO_LESSON_CACHE_COLLECTION = "video_lessons"
 _VIDEO_LESSON_CACHE_VERSION = 1
 
-# Dedicated endpoint: never shares the normal chatbot's RunPod endpoint or Groq fallback.
+# This client is deliberately separate from llama_service.runpod_llm.
+# Chatbot + IndicTrans2 continue using RUNPOD_ENDPOINT_ID.
 video_learning_llm = RunPodLLM(
     endpoint_id=settings.VIDEO_LEARNING_RUNPOD_ENDPOINT_ID,
     api_key=settings.VIDEO_LEARNING_RUNPOD_API_KEY,
@@ -368,22 +369,24 @@ def _is_daily_quota_error(exc: Exception) -> bool:
 
 
 async def _generate_with_rate_limit_retry(messages, *, max_attempts: int = 2):
-    """Retry short-lived 429s only; never waste retries on an exhausted daily quota."""
+    """Generate through the dedicated Video Learning RunPod endpoint.
+
+    This function intentionally does not call llama_service, so Video Learning
+    cannot consume chatbot/IndicTrans2 endpoint capacity or trigger Groq fallback.
+    """
+    if not video_learning_llm.configured:
+        raise VideoLearningError(
+            "Video Learning AI is not configured. Set "
+            "VIDEO_LEARNING_RUNPOD_ENDPOINT_ID and VIDEO_LEARNING_RUNPOD_API_KEY "
+            "in the backend environment."
+        )
+
+    # Preserve the existing message format while converting it to LangChain messages.
+    langchain_messages = convert_to_messages(messages)
     for attempt in range(max_attempts):
         try:
-            if not video_learning_llm.configured:
-                raise VideoLearningError(
-                    "Video Learning AI is not configured. Set "
-                    "VIDEO_LEARNING_RUNPOD_ENDPOINT_ID and VIDEO_LEARNING_RUNPOD_API_KEY."
-                )
-            # Video lesson prompts are sent only to the dedicated Video Learning endpoint.
-            prompt_text = "\n\n".join(
-                str(item.get("content", "")).strip()
-                for item in messages
-                if isinstance(item, dict) and item.get("content")
-            )
-            response = await video_learning_llm.ainvoke([HumanMessage(content=prompt_text)])
-            return response.content
+            response = await video_learning_llm.ainvoke(langchain_messages)
+            return str(response.content or "").strip()
         except Exception as exc:
             response = getattr(exc, "response", None)
             status_code = getattr(response, "status_code", None)
@@ -393,7 +396,7 @@ async def _generate_with_rate_limit_retry(messages, *, max_attempts: int = 2):
             headers = getattr(response, "headers", {}) or {}
             delay = _retry_delay_seconds(headers, attempt)
             logger.warning(
-                f"Temporary RunPod rate limit during video lesson; retrying in {delay:.1f} "
+                f"Temporary Groq rate limit during video lesson; retrying in {delay:.1f} "
                 f"seconds (attempt {attempt + 1}/{max_attempts})."
             )
             await asyncio.sleep(delay)
@@ -401,7 +404,7 @@ async def _generate_with_rate_limit_retry(messages, *, max_attempts: int = 2):
 
 class VideoLearningService:
     async def create_lesson(self, url: str, level: str = "beginner", output_language: str = "english"):
-        # Serialize lesson generation within this process to avoid concurrent bursts to Video Learning RunPod.
+        # Serialize lesson generation within this process to avoid concurrent bursts to Groq.
         async with _VIDEO_LESSON_SEMAPHORE:
             return await self._create_lesson_locked(url, level, output_language)
 

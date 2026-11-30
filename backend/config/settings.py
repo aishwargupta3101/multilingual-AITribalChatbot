@@ -40,17 +40,17 @@ class Settings(BaseSettings):
     RUNPOD_MAX_TOKENS: int = 1024
     RUNPOD_TEMPERATURE: float = 0.3
 
-    # Separate RunPod IndicTrans2 translation endpoint
-    RUNPOD_TRANSLATION_ENDPOINT_ID: str = ""
-    RUNPOD_TRANSLATION_API_KEY: str = ""
-
-    # Dedicated RunPod endpoint for Video Learning only
+    # Dedicated RunPod endpoint for Video Learning only.
     VIDEO_LEARNING_RUNPOD_ENDPOINT_ID: str = ""
     VIDEO_LEARNING_RUNPOD_API_KEY: str = ""
     VIDEO_LEARNING_RUNPOD_TIMEOUT_SECONDS: float = 600.0
     VIDEO_LEARNING_RUNPOD_POLL_INTERVAL_SECONDS: float = 2.0
     VIDEO_LEARNING_RUNPOD_MAX_TOKENS: int = 1024
     VIDEO_LEARNING_RUNPOD_TEMPERATURE: float = 0.3
+
+    # Separate RunPod IndicTrans2 translation endpoint
+    RUNPOD_TRANSLATION_ENDPOINT_ID: str = ""
+    RUNPOD_TRANSLATION_API_KEY: str = ""
 
     # Optional Brave Search MCP integration (Groq/Gemini remains the LLM).
     WEB_SEARCH_ENABLED: bool = True

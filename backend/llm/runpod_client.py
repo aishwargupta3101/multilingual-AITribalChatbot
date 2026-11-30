@@ -178,7 +178,8 @@ class RunPodLLM:
         max_tokens: int | None = None,
         temperature: float | None = None,
     ) -> None:
-        # Defaults preserve the original chat endpoint configuration.
+        # No-argument construction continues to use the original shared
+        # chatbot + IndicTrans2 endpoint. Separate services may override it.
         self.endpoint_id = (settings.RUNPOD_ENDPOINT_ID if endpoint_id is None else endpoint_id).strip()
         self.api_key = (settings.RUNPOD_API_KEY if api_key is None else api_key).strip()
         self.timeout = float(settings.RUNPOD_TIMEOUT_SECONDS if timeout is None else timeout)
@@ -198,7 +199,7 @@ class RunPodLLM:
 
     async def ainvoke(self, messages: list[BaseMessage]) -> AIMessage:
         if not self.configured:
-            raise RuntimeError("RunPod is not configured. Set the endpoint ID and API key for this service.")
+            raise RuntimeError("RunPod is not configured. Set RUNPOD_ENDPOINT_ID and RUNPOD_API_KEY.")
 
         prompt = _fit_prompt_to_context(messages, self.max_tokens)
         headers = {"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"}
@@ -222,7 +223,7 @@ class RunPodLLM:
             if not job_id:
                 raise RuntimeError(f"RunPod did not return a job ID: {str(job)[:500]}")
 
-            logger.info("RunPod job submitted | job_id=%s | endpoint_id=%s", job_id, self.endpoint_id)
+            logger.info("RunPod job submitted | job_id=%s | model=Qwen3-4B", job_id)
             deadline = started + self.timeout
             while time.monotonic() < deadline:
                 await asyncio.sleep(self.poll_interval)

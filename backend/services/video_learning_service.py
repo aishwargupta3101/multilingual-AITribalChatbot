@@ -1,5 +1,6 @@
 """Video-to-learning service. Kept separate from the existing chat pipeline."""
 import asyncio
+import hashlib
 import re
 from urllib.parse import urlparse, parse_qs
 
@@ -141,12 +142,24 @@ def _fetch_transcript(video_id: str):
             ]
     except Exception as exc:
         logger.exception("YouTube transcript retrieval failed | video_id=%s", video_id)
-        raise VideoLearningError(
-            "I couldn't retrieve captions in the preferred languages. Caption availability "
-            "depends on the individual YouTube video; try a public video with captions enabled. "
-            "This feature currently builds lessons from captions/transcripts, not visual-only "
-            "content such as diagrams or demonstrations that are not described in speech."
-        ) from exc
+        error_name = type(exc).__name__.lower()
+        error_text = str(exc).lower()
+        if "ipblocked" in error_name or "ip blocked" in error_text or "requestblocked" in error_name:
+            raise VideoLearningError(
+                "YouTube is blocking transcript requests from the hosting server. "
+                "This is a server-network restriction, not a lesson-language problem. "
+                "Please upload the video's captions as an .srt, .vtt or .txt transcript to continue."
+            ) from exc
+        if "transcriptsdisabled" in error_name or "disabled" in error_text:
+            message = "This video does not expose captions. Upload an .srt, .vtt or .txt transcript to create a lesson."
+        elif "videounavailable" in error_name or "video unavailable" in error_text:
+            message = "This YouTube video is unavailable or private. Check its access or upload a transcript file."
+        else:
+            message = (
+                "I couldn't retrieve captions for this video. Caption availability depends on the individual video. "
+                "You can upload an .srt, .vtt or .txt transcript instead."
+            )
+        raise VideoLearningError(message) from exc
 
     cleaned = []
     for item in snippets or []:
@@ -179,6 +192,80 @@ def _fetch_transcript(video_id: str):
         transcript_text += "\n[WARNING: Transcript exceeded the current processing limit; later captions were omitted.]"
     return cleaned, transcript_text
 
+
+
+def _parse_uploaded_transcript(raw_text: str, filename: str = "transcript.txt"):
+    """Parse SRT, WebVTT or plain text into timestamped transcript segments."""
+    if not isinstance(raw_text, str) or not raw_text.strip():
+        raise VideoLearningError("The uploaded transcript is empty.")
+    if len(raw_text) > 2_000_000:
+        raise VideoLearningError("Transcript is too large. Please upload a file smaller than 2 MB.")
+
+    text = raw_text.replace("\ufeff", "").replace("\r\n", "\n").replace("\r", "\n")
+    time_pattern = re.compile(
+        r"(?P<start>(?:\d{1,2}:)?\d{2}:\d{2})(?:[,.]\d{1,3})?\s*-->\s*(?:\d{1,2}:)?\d{2}:\d{2}(?:[,.]\d{1,3})?(?:\s+.*)?"
+    )
+
+    def to_seconds(value: str) -> int:
+        parts = [int(part) for part in value.split(":")]
+        if len(parts) == 2:
+            minutes, seconds = parts
+            return minutes * 60 + seconds
+        if len(parts) == 3:
+            hours, minutes, seconds = parts
+            return hours * 3600 + minutes * 60 + seconds
+        return 0
+
+    segments = []
+    current_start = None
+    current_lines = []
+
+    def flush():
+        nonlocal current_start, current_lines
+        body = " ".join(line.strip() for line in current_lines if line.strip())
+        body = re.sub(r"<[^>]+>", "", body)
+        body = re.sub(r"\s+", " ", body).strip()
+        if body:
+            start = current_start if current_start is not None else (segments[-1]["start"] if segments else 0)
+            segments.append({"start": start, "text": body})
+        current_start, current_lines = None, []
+
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.upper() == "WEBVTT" or stripped.isdigit() or stripped.startswith(("NOTE", "STYLE", "REGION")):
+            continue
+        match = time_pattern.match(stripped)
+        if match:
+            flush()
+            current_start = to_seconds(match.group("start"))
+            continue
+        # Plain text may contain explicit [MM:SS] or [HH:MM:SS] timestamps.
+        explicit = re.match(r"^\[(?P<time>(?:\d{1,2}:)?\d{2}:\d{2})\]\s*(?P<body>.*)$", stripped)
+        if explicit:
+            flush()
+            current_start = to_seconds(explicit.group("time"))
+            if explicit.group("body"):
+                current_lines.append(explicit.group("body"))
+            continue
+        current_lines.append(stripped)
+    flush()
+
+    if not segments:
+        # Treat ordinary paragraphs as transcript content when no cue timing exists.
+        paragraphs = [re.sub(r"\s+", " ", part).strip() for part in re.split(r"\n\s*\n", text) if part.strip()]
+        segments = [{"start": 0, "text": paragraph} for paragraph in paragraphs]
+    if not segments:
+        raise VideoLearningError("No readable transcript text was found in the uploaded file.")
+
+    cleaned = []
+    for item in segments:
+        start = max(0, int(item["start"]))
+        cleaned.append({"start": start, "timestamp": f"{start // 60:02d}:{start % 60:02d}", "text": item["text"]})
+    transcript_text = "\n".join(f"[{item['timestamp']}] {item['text']}" for item in cleaned)
+    if len(transcript_text) > 45000:
+        transcript_text = transcript_text[:45000]
+        transcript_text += "\n[WARNING: Transcript exceeded the current processing limit; later captions were omitted.]"
+    return cleaned, transcript_text
 
 def _split_transcript(transcript_text: str, max_chars: int = 4500):
     """Split timestamped captions into small, chronological chunks for API limits."""
@@ -294,8 +381,24 @@ class VideoLearningService:
         async with _VIDEO_LESSON_SEMAPHORE:
             return await self._create_lesson_locked(url, level, output_language)
 
-    async def _create_lesson_locked(self, url: str, level: str = "beginner", output_language: str = "english"):
-        video_id = extract_youtube_video_id(url)
+    async def create_lesson_from_transcript(
+        self, transcript_text: str, filename: str, level: str = "beginner", output_language: str = "english"
+    ):
+        """Generate a lesson from a user-provided SRT, VTT or TXT transcript."""
+        async with _VIDEO_LESSON_SEMAPHORE:
+            return await self._create_lesson_locked(
+                "", level, output_language, transcript_override=transcript_text, source_label=filename
+            )
+
+    async def _create_lesson_locked(
+        self, url: str, level: str = "beginner", output_language: str = "english",
+        transcript_override: str | None = None, source_label: str | None = None
+    ):
+        is_uploaded_transcript = transcript_override is not None
+        if is_uploaded_transcript:
+            video_id = "upload-" + hashlib.sha256(transcript_override.encode("utf-8")).hexdigest()[:24]
+        else:
+            video_id = extract_youtube_video_id(url)
         level = level if level in {"beginner", "college", "advanced"} else "beginner"
         normalized_language = translation_service.normalize_language(output_language or "english")
         logger.info("Video learning started | video_id=%s | level=%s | language=%s",
@@ -306,7 +409,10 @@ class VideoLearningService:
         if cached is not None:
             return cached
 
-        transcript, transcript_text = _fetch_transcript(video_id)
+        if is_uploaded_transcript:
+            transcript, transcript_text = _parse_uploaded_transcript(transcript_override, source_label or "transcript.txt")
+        else:
+            transcript, transcript_text = _fetch_transcript(video_id)
 
         # Generate detailed teaching sections per chunk, then assemble locally.
         # This avoids a single huge final request and preserves all sections.
@@ -355,8 +461,8 @@ Return only the detailed teaching section, not a summary of the entire video."""
             lesson = (
                 "# Video Lesson: Comprehensive Study Notes\n\n"
                 f"**Level:** {level.title()}  \n"
-                f"**Source video:** https://www.youtube.com/watch?v={video_id}\n\n"
-                "## Learning overview\n\n"
+                + (f"**Source video:** https://www.youtube.com/watch?v={video_id}\n\n" if not is_uploaded_transcript else f"**Transcript file:** {source_label or 'uploaded transcript'}\n\n")
+                + "## Learning overview\n\n"
                 f"These notes were built from {len(transcript)} caption segments across {len(chunks)} chronological sections. The notes aim to explain the available caption content in video order; details not stated in captions are not assumed.\n\n"
                 + "\n\n---\n\n".join(lesson_sections)
                 + "\n\n## Self-check questions\n\n"
@@ -417,8 +523,10 @@ Return only the detailed teaching section, not a summary of the entire video."""
                     "The lesson was generated, but translation to the selected language failed. Try English or retry later."
                 )
         result = {
-            "video_id": video_id,
-            "video_url": f"https://www.youtube.com/watch?v={video_id}",
+            "video_id": None if is_uploaded_transcript else video_id,
+            "video_url": "" if is_uploaded_transcript else f"https://www.youtube.com/watch?v={video_id}",
+            "source_name": source_label if is_uploaded_transcript else None,
+            "transcript_source": "uploaded_file" if is_uploaded_transcript else "youtube_captions",
             "transcript_segments": len(transcript),
             "transcript_characters_used": len(transcript_text),
             "transcript_chunks_processed": len(chunks),

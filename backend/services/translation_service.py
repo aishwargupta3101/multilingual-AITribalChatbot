@@ -48,10 +48,6 @@ class TranslationService:
         "ur": "urdu",
         "sat": "santali", "sat_olck": "santali"
     }
-
-    # Languages verified by the project's live English -> target -> English
-    # smoke test. Keep Manipuri Meitei Mayek registered as before; its existing
-    # conversion branch below is intentionally unchanged.
     SUPPORTED_LANGUAGES = {
         "english", "hindi", "manipuri", "manipuri_mtei",
         "assamese", "bengali", "bodo", "dogri", "gujarati",
@@ -62,28 +58,28 @@ class TranslationService:
     }
 
     def __init__(self):
-        # Use RunPod GPU inference when configured; retain the existing local
-        # IndicTrans2 service as a fallback and preserve all existing routes.
-        if settings.RUNPOD_ENDPOINT_ID and settings.RUNPOD_API_KEY:
+        if (
+                settings.RUNPOD_TRANSLATION_ENDPOINT_ID
+                and settings.RUNPOD_TRANSLATION_API_KEY
+        ):
             self.indictrans = RunPodIndicTransClient(
-                endpoint_id=settings.RUNPOD_ENDPOINT_ID,
-                api_key=settings.RUNPOD_API_KEY,
+                endpoint_id=settings.RUNPOD_TRANSLATION_ENDPOINT_ID,
+                api_key=settings.RUNPOD_TRANSLATION_API_KEY,
                 timeout_seconds=settings.RUNPOD_TIMEOUT_SECONDS,
                 poll_interval_seconds=settings.RUNPOD_POLL_INTERVAL_SECONDS,
                 fallback_service=indictrans_service,
             )
             logger.info(
-                "Chat translation backend: RunPod endpoint %s",
-                settings.RUNPOD_ENDPOINT_ID,
+                "IndicTrans2 backend: RunPod translation endpoint %s",
+                settings.RUNPOD_TRANSLATION_ENDPOINT_ID,
             )
         else:
             self.indictrans = indictrans_service
             logger.info(
-                "Chat translation backend: existing local IndicTrans2"
+                "IndicTrans2 backend: existing local IndicTrans2"
             )
 
         self.nllb = nllb_service
-
     @classmethod
     def normalize_language(cls, language):
         if not language:

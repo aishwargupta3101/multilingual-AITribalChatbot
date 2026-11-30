@@ -8,6 +8,7 @@ import streamlit as st
 
 BASE_URL = os.getenv("BACKEND_URL", "http://127.0.0.1:8000").rstrip("/")
 LESSON_ENDPOINT = f"{BASE_URL}/api/v1/video-learning/lesson"
+TRANSCRIPT_ENDPOINT = f"{LESSON_ENDPOINT}/transcript"
 LANGUAGE_LABELS = {
     "english": "English",
     "hindi": "Hindi",
@@ -281,10 +282,15 @@ def show_video_learning_page():
       <p>Turn a technical video into structured study notes, clear explanations, examples, timestamps, and self-check questions.</p>
     </div>
     """, unsafe_allow_html=True)
-    st.caption("The lesson is built from available YouTube captions/transcripts. Videos without accessible captions may not work; visual-only details that are not described in speech are not analyzed by this caption-based pipeline.")
+    st.caption("Generate lessons from YouTube captions or upload an .srt, .vtt or .txt transcript when automatic caption retrieval is unavailable. This caption-based pipeline does not analyze visual-only details such as diagrams or demonstrations that are not described in speech.")
 
     with st.form("video_learning_form"):
-        url = st.text_input("YouTube video URL", placeholder="https://www.youtube.com/watch?v=...")
+        url = st.text_input("YouTube video URL (automatic captions)", placeholder="https://www.youtube.com/watch?v=...")
+        transcript_file = st.file_uploader(
+            "Or upload a transcript if YouTube captions cannot be retrieved",
+            type=["srt", "vtt", "txt"],
+            help="Supported formats: SubRip (.srt), WebVTT (.vtt), and plain text (.txt). Maximum size: 2 MB.",
+        )
         left, right = st.columns(2)
         with left:
             level = st.selectbox("Explanation level", options=list(LEVEL_LABELS), format_func=lambda x: LEVEL_LABELS[x])
@@ -293,12 +299,27 @@ def show_video_learning_page():
         submitted = st.form_submit_button("✨ Generate complete lesson", type="primary", use_container_width=True)
 
     if submitted:
-        if not url.strip():
-            st.warning("Please paste a YouTube video URL.")
+        if not url.strip() and transcript_file is None:
+            st.warning("Please enter a YouTube URL or upload a transcript file.")
             return
-        with st.spinner("Retrieving captions and preparing your lesson. Longer videos may take a few minutes..."):
+        if url.strip() and transcript_file is not None:
+            st.warning("Choose either a YouTube URL or an uploaded transcript, not both.")
+            return
+        with st.spinner("Preparing your lesson from the selected captions or transcript. Longer lessons may take a few minutes..."):
             try:
-                response = requests.post(LESSON_ENDPOINT, json={"url": url.strip(), "level": level, "output_language": language}, timeout=(15, 900))
+                if transcript_file is not None:
+                    response = requests.post(
+                        TRANSCRIPT_ENDPOINT,
+                        data={"level": level, "output_language": language},
+                        files={"transcript_file": (transcript_file.name, transcript_file.getvalue(), "text/plain")},
+                        timeout=(15, 900),
+                    )
+                else:
+                    response = requests.post(
+                        LESSON_ENDPOINT,
+                        json={"url": url.strip(), "level": level, "output_language": language},
+                        timeout=(15, 900),
+                    )
                 if not response.ok:
                     try:
                         detail = response.json().get("detail", response.text)

@@ -32,10 +32,17 @@ class Settings(BaseSettings):
     GROQ_TOP_P: float | None = None
 
     LLM_FALLBACK_TO_OLLAMA: bool = False
+    # RunPod LLM endpoint
     RUNPOD_ENDPOINT_ID: str = ""
     RUNPOD_API_KEY: str = ""
     RUNPOD_TIMEOUT_SECONDS: float = 600.0
     RUNPOD_POLL_INTERVAL_SECONDS: float = 2.0
+    RUNPOD_MAX_TOKENS: int = 1024
+    RUNPOD_TEMPERATURE: float = 0.3
+
+    # Separate RunPod IndicTrans2 translation endpoint
+    RUNPOD_TRANSLATION_ENDPOINT_ID: str = ""
+    RUNPOD_TRANSLATION_API_KEY: str = ""
 
     # Optional Brave Search MCP integration (Groq/Gemini remains the LLM).
     WEB_SEARCH_ENABLED: bool = True

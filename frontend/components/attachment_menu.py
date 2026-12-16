@@ -8,17 +8,13 @@ Design:
 - Compact floating Tools popup
 - Two-column tool layout
 - Existing workspace navigation preserved
-- Chapter Learning added
 """
-
 import streamlit as st
-
 
 def _navigate(page_name: str) -> None:
     """Navigate to an existing Tribal AI workspace."""
     st.session_state.selected_page = page_name
     st.session_state.sidebar_navigation = "💬 Chat"
-
 
 def render_plus_menu() -> None:
     """Render the compact floating Tools menu."""
@@ -162,7 +158,6 @@ def render_plus_menu() -> None:
                 unsafe_allow_html=True,
             )
             col1, col2 = st.columns(2, gap="small")
-
             with col1:
                 st.button(
                     "📄 Documents",
@@ -171,6 +166,7 @@ def render_plus_menu() -> None:
                     on_click=_navigate,
                     args=("📄 Documents",),
                 )
+
             with col2:
                 st.button(
                     "🎤 Voice",
@@ -196,6 +192,7 @@ def render_plus_menu() -> None:
                     on_click=_navigate,
                     args=("🎓 Video Learning",),
                 )
+
             with col2:
                 st.button(
                     "🌿 Education",
@@ -217,4 +214,12 @@ def render_plus_menu() -> None:
                 use_container_width=True,
                 on_click=_navigate,
                 args=("📊 Presentation Generator",),
+            )
+            st.button(
+                "🛠 AI Website Builder",
+                key="plus_open_website_builder",
+                help="Create a website using AI",
+                use_container_width=True,
+                on_click=_navigate,
+                args=("🛠 AI Website Builder",),
             )

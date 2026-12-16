@@ -1,0 +1,221 @@
+"""AI product planning and technology-stack validation."""
+import json
+import re
+
+from pydantic import BaseModel, Field, model_validator
+
+from backend.project_builder.catalog import STACKS
+from backend.project_builder.schemas import WebsitePlanRequest
+from backend.project_builder.llm_service import generate_response
+
+
+class WebsiteBlueprint(BaseModel):
+    project_name: str
+    summary: str
+    target_users: list[str] = Field(default_factory=list)
+
+    frontend: str
+    backend: str
+    database: str
+
+    core_features: list[str] = Field(default_factory=list)
+    pages: list[str] = Field(default_factory=list)
+    requirements: list[str] = Field(default_factory=list)
+    architecture: list[str] = Field(default_factory=list)
+    assumptions: list[str] = Field(default_factory=list)
+
+    # Visual direction is passed directly into the code-generation prompts.
+    design_style: str = "Distinctive, premium, brand-led design"
+    color_palette: list[str] = Field(default_factory=list)
+    typography: str = "Modern, highly readable typography"
+    motion_direction: str = "Subtle purposeful transitions and scroll reveals"
+    visual_direction: str = "Use relevant imagery and varied editorial layouts"
+    page_sections: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_stack(self):
+        valid_frontends = {item["id"] for item in STACKS["frontend"].values()}
+        valid_backends = {item["id"] for item in STACKS["backend"].values()}
+        valid_databases = {item["id"] for item in STACKS["database"].values()}
+
+        if self.frontend not in valid_frontends:
+            raise ValueError("AI selected an unsupported frontend.")
+        if self.backend not in valid_backends:
+            raise ValueError("AI selected an unsupported backend.")
+        if self.database not in valid_databases:
+            raise ValueError("AI selected an unsupported database.")
+        return self
+
+
+def extract_json(response: str) -> dict:
+    response = response.strip()
+    response = re.sub(
+        r"^```(?:json)?\s*|\s*```$",
+        "",
+        response,
+        flags=re.IGNORECASE,
+    ).strip()
+
+    try:
+        data = json.loads(response)
+        if isinstance(data, dict):
+            return data
+    except json.JSONDecodeError:
+        pass
+
+    start = response.find("{")
+    end = response.rfind("}")
+    if start == -1 or end == -1 or end <= start:
+        raise ValueError("AI did not return a valid JSON object.")
+
+    try:
+        data = json.loads(response[start:end + 1])
+    except json.JSONDecodeError as exc:
+        raise ValueError("AI returned malformed JSON.") from exc
+
+    if not isinstance(data, dict):
+        raise ValueError("AI response must be a JSON object.")
+    return data
+
+
+def get_stack_options() -> dict:
+    return {
+        category: [
+            {
+                "name": name,
+                "id": details["id"],
+                "description": details["description"],
+            }
+            for name, details in items.items()
+        ]
+        for category, items in STACKS.items()
+    }
+
+
+def _simple_site_description(description: str) -> bool:
+    text = description.lower()
+    complex_terms = (
+        "e-commerce", "ecommerce", "online store", "shopping cart",
+        "checkout", "inventory management", "saas", "multi-tenant",
+        "customer portal", "admin dashboard", "analytics dashboard",
+        "real-time", "real time", "booking platform", "marketplace",
+    )
+    return not any(term in text for term in complex_terms)
+
+
+async def create_ai_blueprint(request: WebsitePlanRequest) -> WebsiteBlueprint:
+    """Create a detailed blueprint while applying the frontend selection policy."""
+    stack_options = get_stack_options()
+
+    custom_instructions = ""
+    if request.mode == "custom":
+        custom_instructions = f"""
+The user selected custom technology choices. You MUST use these exact IDs:
+Frontend: {request.frontend}
+Backend: {request.backend}
+Database: {request.database}
+Do not replace these selections.
+"""
+
+    system_prompt = """
+You are an expert AI Product Manager and Software Architect.
+
+Convert the user's description into a practical, detailed software blueprint.
+
+FRONTEND SELECTION POLICY:
+- For simple business websites, company websites, portfolios, landing pages,
+  brochure websites and informational websites, prefer "html_css_js".
+- "html_css_js" means standard semantic HTML, CSS and vanilla JavaScript.
+  It must not use React, Next.js, Vue, Angular or Streamlit.
+- For complex interactive applications, e-commerce platforms, shopping carts,
+  customer accounts, admin dashboards, SaaS products and marketplaces, choose
+  React or Next.js when suitable.
+- Choose Vue or Angular only when the project requirements justify them.
+- Never select Streamlit as a website frontend.
+- Select backend and database independently based on the requirements.
+- Use only exact technology IDs from the supplied catalog.
+- Preserve the user's requested features; do not simplify away core requirements.
+- Think like a senior brand designer: specify a distinctive visual concept suited to this exact business.
+- Avoid generic template design. Specify a clear palette, typography pairing, image direction, section sequence and motion style.
+- The visual direction must be actionable by a frontend code generator.
+- Return ONLY one valid JSON object without Markdown.
+
+Required JSON structure:
+{
+  "project_name": "short-project-name",
+  "summary": "Project summary",
+  "target_users": ["user type"],
+  "frontend": "html_css_js",
+  "backend": "fastapi",
+  "database": "postgresql",
+  "core_features": ["feature 1"],
+  "pages": ["Home"],
+  "requirements": ["requirement 1"],
+  "architecture": ["component 1"],
+  "assumptions": ["assumption 1"],
+  "design_style": "Distinctive visual concept for this brand",
+  "color_palette": ["#hex primary", "#hex accent", "#hex background"],
+  "typography": "Heading and body font direction",
+  "motion_direction": "Specific animation and interaction direction",
+  "visual_direction": "Photography, illustration and composition direction",
+  "page_sections": ["Hero", "Benefits", "Products or services", "Testimonials", "Footer"]
+}
+All fields are required. All list fields must contain strings.
+"""
+
+    user_prompt = f"""
+WEBSITE DESCRIPTION:
+{request.description}
+
+PROJECT MODE:
+{request.mode}
+
+SUPPORTED TECHNOLOGY CATALOG:
+{json.dumps(stack_options, ensure_ascii=False, indent=2)}
+
+{custom_instructions}
+
+Analyze the complete requirements and return the project blueprint.
+"""
+
+    response = await generate_response(
+        system_prompt=system_prompt,
+        user_prompt=user_prompt,
+        temperature=0.25,
+        max_tokens=2300,
+    )
+
+    blueprint_data = extract_json(response)
+
+    # For automatic mode, use a predictable frontend choice for simple sites.
+    # Complex e-commerce and app-like projects retain the AI's framework choice.
+    if request.mode == "automatic" and _simple_site_description(request.description):
+        blueprint_data["frontend"] = "html_css_js"
+        architecture = blueprint_data.get("architecture")
+        if isinstance(architecture, list):
+            architecture = [
+                item for item in architecture
+                if not (
+                    isinstance(item, str)
+                    and ("frontend" in item.lower() or "streamlit" in item.lower())
+                )
+            ]
+            architecture.append(
+                "Frontend: standard HTML, CSS and vanilla JavaScript; no frontend framework or Streamlit"
+            )
+            blueprint_data["architecture"] = architecture
+
+    try:
+        blueprint = WebsiteBlueprint.model_validate(blueprint_data)
+    except Exception as exc:
+        raise ValueError(f"AI blueprint validation failed: {exc}") from exc
+
+    if request.mode == "custom":
+        if blueprint.frontend != request.frontend:
+            raise ValueError("AI did not respect the selected frontend.")
+        if blueprint.backend != request.backend:
+            raise ValueError("AI did not respect the selected backend.")
+        if request.database != "auto" and blueprint.database != request.database:
+            raise ValueError("AI did not respect the selected database.")
+
+    return blueprint

@@ -1,0 +1,3 @@
+{
+  "/api/v0-preview/[chatId]/[[...path]]/route": "app/api/v0-preview/[chatId]/[[...path]]/route.js"
+}

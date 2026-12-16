@@ -1,0 +1,1169 @@
+"""Standalone single-file HTML website generator for Tribal AI.
+
+Generates one self-contained index.html through Groq. The generated page uses
+inline CSS and JavaScript and is intended to run directly in a browser.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import os
+import re
+from typing import Any
+from urllib.parse import urlencode, urlsplit, urlunsplit, parse_qsl
+from html import unescape as html_unescape
+
+import httpx
+
+
+class StandaloneHTMLGenerationError(RuntimeError):
+    """Raised when standalone HTML generation fails."""
+
+
+GROQ_API_BASE = os.getenv(
+    "GROQ_API_BASE", "https://api.groq.com/openai/v1"
+).rstrip("/")
+GROQ_WEBSITE_MODEL = os.getenv(
+    "GROQ_WEBSITE_MODEL", "openai/gpt-oss-120b"
+)
+GROQ_WEBSITE_TIMEOUT = float(os.getenv("GROQ_WEBSITE_TIMEOUT", "180"))
+MAX_HTML_CHARS = int(os.getenv("WEBSITE_HTML_MAX_CHARS", "220000"))
+# Groq's on-demand GPT-OSS 120B tier may have an 8K TPM ceiling. Keep the
+# response reservation conservative and configurable so prompt + completion
+# fit within the available minute budget more reliably.
+# Keep the first request below the user's demonstrated 8K TPM ceiling.
+# Continuations use a compact tail prompt and smaller output budget so the
+# complete HTML can be assembled across multiple requests.
+GROQ_WEBSITE_MAX_COMPLETION_TOKENS = max(
+    1200, min(3800, int(os.getenv("GROQ_WEBSITE_MAX_COMPLETION_TOKENS", "3600")))
+)
+GROQ_WEBSITE_CONTINUATION_MAX_COMPLETION_TOKENS = max(
+    500, min(1800, int(os.getenv("GROQ_WEBSITE_CONTINUATION_MAX_COMPLETION_TOKENS", "1500")))
+)
+GROQ_WEBSITE_MAX_CONTINUATIONS = max(
+    1, min(4, int(os.getenv("GROQ_WEBSITE_MAX_CONTINUATIONS", "3")))
+)
+GROQ_WEBSITE_REPAIR_MAX_COMPLETION_TOKENS = max(
+    500, min(1500, int(os.getenv("GROQ_WEBSITE_REPAIR_MAX_COMPLETION_TOKENS", "1200")))
+)
+# GPT-OSS spends part of its completion budget on reasoning. Low effort keeps
+# the budget focused on producing HTML while retaining the model's reasoning ability.
+GROQ_WEBSITE_REASONING_EFFORT = os.getenv(
+    "GROQ_WEBSITE_REASONING_EFFORT", "low"
+).strip().lower()
+if GROQ_WEBSITE_REASONING_EFFORT not in {"low", "medium", "high"}:
+    GROQ_WEBSITE_REASONING_EFFORT = "low"
+GROQ_WEBSITE_EMPTY_CONTINUATION_RETRIES = max(
+    0, min(2, int(os.getenv("GROQ_WEBSITE_EMPTY_CONTINUATION_RETRIES", "1")))
+)
+GROQ_RATE_LIMIT_MAX_RETRIES = max(
+    0, min(3, int(os.getenv("GROQ_RATE_LIMIT_MAX_RETRIES", "2")))
+)
+MAX_REPAIR_SOURCE_CHARS = int(os.getenv("WEBSITE_HTML_REPAIR_MAX_CHARS", "18000"))
+UNSPLASH_MAX_ASSETS = int(os.getenv("UNSPLASH_MAX_WEBSITE_ASSETS", "8"))
+PROMPT_IMAGE_ASSET_LIMIT = 6
+logger = logging.getLogger(__name__)
+
+
+def _get_api_key() -> str:
+    key = os.getenv("GROQ_API_KEY", "").strip()
+    if not key:
+        raise StandaloneHTMLGenerationError(
+            "GROQ_API_KEY is missing. Add it to the backend .env file."
+        )
+    return key
+
+
+def _retry_after_seconds(response: httpx.Response, attempt: int) -> float:
+    """Read Groq's retry guidance, falling back to bounded exponential backoff."""
+    candidates = [
+        response.headers.get("retry-after", ""),
+        response.headers.get("x-ratelimit-reset-tokens", ""),
+    ]
+    try:
+        body = response.json()
+        message = ((body.get("error") or {}).get("message") or "") if isinstance(body, dict) else ""
+    except ValueError:
+        message = response.text or ""
+    match = re.search(r"try again in\s+(\d+(?:\.\d+)?)\s*s", message, flags=re.I)
+    if match:
+        candidates.append(match.group(1))
+
+    for candidate in candidates:
+        value = str(candidate or "").strip().lower()
+        if not value:
+            continue
+        duration = re.fullmatch(r"(\d+(?:\.\d+)?)(ms|s|m)?", value)
+        if duration:
+            amount = float(duration.group(1))
+            unit = duration.group(2) or "s"
+            seconds = amount / 1000 if unit == "ms" else amount * 60 if unit == "m" else amount
+            # A small cushion avoids retrying at the exact token-window boundary.
+            return min(45.0, max(1.0, seconds + 0.35))
+
+    return min(20.0, 1.5 * (2 ** attempt))
+
+
+async def _post_groq_chat_completion(
+    client: httpx.AsyncClient,
+    headers: dict[str, str],
+    payload: dict[str, Any],
+    *,
+    stage: str,
+) -> httpx.Response:
+    """Call Groq and automatically honour 429 Retry-After guidance."""
+    url = f"{GROQ_API_BASE}/chat/completions"
+    for attempt in range(GROQ_RATE_LIMIT_MAX_RETRIES + 1):
+        response = await client.post(
+            url,
+            headers=headers,
+            json=payload,
+            timeout=GROQ_WEBSITE_TIMEOUT,
+        )
+        if response.status_code != 429:
+            response.raise_for_status()
+            return response
+        if attempt >= GROQ_RATE_LIMIT_MAX_RETRIES:
+            response.raise_for_status()
+
+        delay = _retry_after_seconds(response, attempt)
+        logger.warning(
+            "Groq rate limit reached during %s (attempt %d/%d). Retrying in %.2f seconds.",
+            stage,
+            attempt + 1,
+            GROQ_RATE_LIMIT_MAX_RETRIES + 1,
+            delay,
+        )
+        await asyncio.sleep(delay)
+
+    raise StandaloneHTMLGenerationError(
+        f"Groq rate limit prevented {stage}; retry the request after the token window resets."
+    )
+
+
+
+UNSPLASH_API_BASE = "https://api.unsplash.com"
+
+
+def _image_search_queries(blueprint: dict[str, Any]) -> list[str]:
+    """Build short, industry-neutral Unsplash queries from the project brief.
+
+    The blueprint schema uses ``core_features`` (not just ``features``).
+    We deliberately avoid concatenating every field: long natural-language
+    searches often return zero Unsplash results even when short queries work.
+    """
+    stopwords = {
+        "a", "an", "and", "are", "as", "at", "be", "by", "for", "from",
+        "in", "into", "is", "it", "of", "on", "or", "our", "the", "their",
+        "this", "to", "with", "you", "your", "we", "website", "web", "site",
+        "application", "app", "platform", "project", "page", "pages", "home",
+        "homepage", "about", "contact", "landing", "section", "sections",
+        "hero", "feature", "features", "professional", "beautiful", "best",
+        "online", "based", "using", "make", "create", "build", "designed",
+    }
+
+    def values(value: Any) -> list[str]:
+        if value is None:
+            return []
+        if isinstance(value, dict):
+            value = list(value.values())
+        if isinstance(value, (list, tuple, set)):
+            result: list[str] = []
+            for item in value:
+                result.extend(values(item))
+            return result
+        text = str(value).replace("_", " ").replace("-", " ")
+        # Preserve alphanumeric words while discarding punctuation and markup.
+        return re.findall(r"[A-Za-z0-9][A-Za-z0-9']*", text)
+
+    def words(*items: Any, limit: int = 5) -> list[str]:
+        result: list[str] = []
+        seen: set[str] = set()
+        for item in items:
+            for word in values(item):
+                normalized = word.casefold()
+                if normalized in stopwords or len(normalized) < 2 or normalized in seen:
+                    continue
+                seen.add(normalized)
+                result.append(word.lower())
+                if len(result) >= limit:
+                    return result
+        return result
+
+    # Summary is usually the clearest description of what the website is about.
+    subject = words(
+        blueprint.get("summary"),
+        blueprint.get("project_name"),
+        blueprint.get("business_name"),
+        limit=5,
+    )
+    if not subject:
+        subject = words(
+            blueprint.get("project_name"),
+            blueprint.get("core_features") or blueprint.get("features"),
+            limit=5,
+        )
+    if not subject:
+        subject = ["creative", "professional"]
+
+    visual = words(
+        blueprint.get("visual_direction"),
+        blueprint.get("design_style"),
+        limit=3,
+    )
+    features = words(
+        blueprint.get("core_features") or blueprint.get("features"),
+        blueprint.get("page_sections"),
+        limit=4,
+    )
+
+    candidates = [
+        " ".join(subject),
+        " ".join((visual + subject)[:5]),
+        " ".join((subject[:3] + features)[:5]),
+    ]
+
+    result: list[str] = []
+    seen_queries: set[str] = set()
+    for query in candidates:
+        query = " ".join(query.split()).strip()[:90]
+        key = query.casefold()
+        if query and key not in seen_queries:
+            seen_queries.add(key)
+            result.append(query)
+    return result[:3]
+
+
+_ROUTE_ALIASES = {
+    "homepage": "home", "home page": "home",
+    "about us": "about", "about page": "about", "our story": "about", "studio": "about",
+    "work": "portfolio", "projects": "portfolio", "projects page": "portfolio", "portfolio page": "portfolio", "project gallery": "portfolio", "gallery": "portfolio",
+    "service": "services", "services page": "services",
+    "contact us": "contact", "contact page": "contact",
+    "sign in": "login", "signin": "login", "log in": "login", "login page": "login", "sign in page": "login",
+    "sign up": "register", "signup": "register", "registration": "register", "registration page": "register", "register page": "register", "sign up page": "register", "create account": "register",
+}
+
+
+def _route_slug(value: Any) -> str:
+    """Convert a requested page label into a stable, safe client-side route."""
+    label = " ".join(str(value or "").strip().lower().split())
+    if label in _ROUTE_ALIASES:
+        return _ROUTE_ALIASES[label]
+    slug = re.sub(r"[^a-z0-9]+", "-", label).strip("-")
+    return slug[:48]
+
+
+def _required_route_slugs(
+    blueprint: dict[str, Any], additional_instructions: str = ""
+) -> list[str]:
+    """Return distinct page routes requested by the blueprint or user instructions.
+
+    A single index.html can still provide independent page views through hash routing.
+    This helper ensures those routes are not silently collapsed into one long page.
+    """
+    raw_pages = blueprint.get("pages") or []
+    if not isinstance(raw_pages, (list, tuple, set)):
+        raw_pages = [raw_pages]
+    routes: list[str] = []
+    for item in raw_pages:
+        if isinstance(item, dict):
+            item = item.get("name") or item.get("title") or item.get("path") or ""
+        slug = _route_slug(item)
+        if slug and slug not in routes:
+            routes.append(slug)
+
+    instructions = (additional_instructions or "").casefold()
+    # Add authentication views only when explicitly requested. They are never
+    # inserted into unrelated brochure sites by default.
+    auth_terms = {
+        "login": ("login", "log in", "sign in", "signin"),
+        "register": ("register", "registration", "sign up", "signup", "create account"),
+    }
+    for route, terms in auth_terms.items():
+        if any(term in instructions for term in terms) and route not in routes:
+            routes.append(route)
+
+    return routes
+
+
+def _with_unsplash_attribution(url: str) -> str:
+    """Add the UTM parameters recommended by Unsplash without duplicating them."""
+    if not url:
+        return ""
+    parsed = urlsplit(url)
+    params = dict(parse_qsl(parsed.query, keep_blank_values=True))
+    params.setdefault("utm_source", "tribal_ai")
+    params.setdefault("utm_medium", "referral")
+    return urlunsplit((parsed.scheme, parsed.netloc, parsed.path, urlencode(params), parsed.fragment))
+
+
+async def _search_unsplash_assets(
+    blueprint: dict[str, Any],
+    client: httpx.AsyncClient,
+) -> list[dict[str, str]]:
+    """Fetch relevant, hotlinked Unsplash images and attribution metadata.
+
+    Search failures are non-fatal so a temporary Unsplash outage never blocks
+    website generation. They are logged with status/query context for debugging.
+    """
+    access_key = os.getenv("UNSPLASH_ACCESS_KEY", "").strip()
+    if not access_key:
+        logger.info("Unsplash search skipped: UNSPLASH_ACCESS_KEY is not configured")
+        return []
+
+    assets: list[dict[str, str]] = []
+    seen: set[str] = set()
+    headers = {"Authorization": f"Client-ID {access_key}"}
+    queries = _image_search_queries(blueprint)
+
+    for query in queries:
+        try:
+            response = await client.get(
+                f"{UNSPLASH_API_BASE}/search/photos",
+                params={
+                    "query": query,
+                    "per_page": 5,
+                    "orientation": "landscape",
+                    "content_filter": "high",
+                    "order_by": "relevant",
+                },
+                headers=headers,
+                timeout=20,
+            )
+            response.raise_for_status()
+            payload = response.json()
+        except httpx.HTTPStatusError as exc:
+            logger.warning(
+                "Unsplash search failed (HTTP %s) for query %r: %s",
+                exc.response.status_code,
+                query,
+                exc.response.text[:300],
+            )
+            continue
+        except (httpx.HTTPError, ValueError, TypeError) as exc:
+            logger.warning("Unsplash search failed for query %r: %s", query, type(exc).__name__)
+            continue
+
+        results = payload.get("results", []) if isinstance(payload, dict) else []
+        if not isinstance(results, list):
+            logger.warning("Unsplash returned an unexpected results shape for query %r", query)
+            continue
+
+        for photo in results:
+            if not isinstance(photo, dict):
+                continue
+            urls = photo.get("urls") or {}
+            user = photo.get("user") or {}
+            links = photo.get("links") or {}
+            image_url = urls.get("regular") or urls.get("small")
+            photo_page = links.get("html")
+            download_location = links.get("download_location")
+            parsed_photo_page = urlsplit(str(photo_page or ""))
+            parsed_download = urlsplit(str(download_location or ""))
+            # Only accept HTTPS image URLs hosted by Unsplash; never pass arbitrary
+            # API response URLs into the generated document.
+            parsed_image = urlsplit(image_url or "")
+            if (
+                parsed_image.scheme != "https"
+                or parsed_image.netloc not in {"images.unsplash.com", "plus.unsplash.com"}
+                or parsed_photo_page.scheme != "https"
+                or parsed_photo_page.netloc not in {"unsplash.com", "www.unsplash.com"}
+                or parsed_download.scheme != "https"
+                or parsed_download.netloc not in {"api.unsplash.com", "unsplash.com"}
+                or image_url in seen
+            ):
+                continue
+
+            seen.add(image_url)
+            user_links = user.get("links") or {}
+            photographer_url = _with_unsplash_attribution(user_links.get("html", ""))
+            assets.append({
+                "image_url": image_url,
+                "alt": str(photo.get("alt_description") or photo.get("description") or query)[:240],
+                "photographer": str(user.get("name") or "Unsplash photographer")[:120],
+                "photographer_url": photographer_url,
+                "photo_page": _with_unsplash_attribution(str(photo_page)),
+                # Required by Unsplash when an image is actually used in the app.
+                "download_location": str(download_location or ""),
+                "source": "Unsplash",
+                "query": query,
+            })
+            if len(assets) >= max(1, UNSPLASH_MAX_ASSETS):
+                logger.info("Unsplash supplied %d image assets", len(assets))
+                return assets
+
+    logger.info("Unsplash supplied %d image assets across %d queries", len(assets), len(queries))
+    return assets
+
+
+async def _trigger_unsplash_downloads(
+    image_assets: list[dict[str, str]],
+    html: str,
+    client: httpx.AsyncClient,
+) -> int:
+    """Track only Unsplash images that were actually embedded in the HTML."""
+    used = 0
+    seen_locations: set[str] = set()
+    headers = {"Authorization": f"Client-ID {os.getenv('UNSPLASH_ACCESS_KEY', '').strip()}"}
+    if headers["Authorization"] == "Client-ID ":
+        return 0
+
+    decoded_html = html_unescape(html)
+    for asset in image_assets:
+        image_url = asset.get("image_url", "")
+        download_location = asset.get("download_location", "")
+        if not image_url or image_url not in decoded_html or not download_location:
+            continue
+        if download_location in seen_locations:
+            continue
+        seen_locations.add(download_location)
+        try:
+            response = await client.get(download_location, headers=headers, timeout=10)
+            response.raise_for_status()
+            used += 1
+        except httpx.HTTPError as exc:
+            logger.warning("Unsplash download tracking failed: %s", type(exc).__name__)
+    return used
+
+
+def _static_quality_audit(
+    html: str,
+    image_assets: list[dict[str, str]] | None = None,
+    required_routes: list[str] | None = None,
+) -> list[str]:
+    """Run deterministic checks for content, accessibility, responsiveness and visuals."""
+    issues: list[str] = []
+    images = re.findall(r"<img\b[^>]*>", html, flags=re.I)
+    svg_count = len(re.findall(r"<svg\b", html, flags=re.I))
+    css_visual_count = len(re.findall(r"background-image\s*:", html, flags=re.I))
+    if len(images) + min(svg_count, 2) + min(css_visual_count, 2) < 3:
+        issues.append(
+            "Add at least 3 meaningful visual moments using supplied photos, inline SVG, or intentional CSS compositions."
+        )
+    if images and any(not re.search(r"\balt\s*=", tag, flags=re.I) for tag in images):
+        issues.append("Every img element must have a useful, descriptive alt attribute.")
+    if re.search(r"no image|image coming soon|placeholder image|lorem ipsum|\bTODO\b", html, flags=re.I):
+        issues.append("Remove all image placeholders, lorem ipsum and TODO text.")
+    if len(re.findall(r"<section\b", html, flags=re.I)) < 3:
+        issues.append("Create at least 3 meaningful content sections appropriate to this project.")
+    if not re.search(r"<meta\s+name=[\"']viewport[\"']", html, flags=re.I):
+        issues.append("Add a mobile viewport meta tag.")
+    if not re.search(r"@media[^{}]*\b(?:max|min)-width\b", html, flags=re.I):
+        issues.append("Add real mobile/tablet CSS breakpoints using max-width or min-width, not only reduced-motion rules.")
+    if not re.search(r"prefers-reduced-motion", html, flags=re.I):
+        issues.append("Respect prefers-reduced-motion in the animation CSS.")
+    if not re.search(r"IntersectionObserver|classList\.add|scroll", html, flags=re.I):
+        issues.append("Add restrained reveal-on-scroll or equivalent purposeful motion.")
+    if len(html) < 6500:
+        issues.append("The page is too short to feel like a complete, professionally designed website.")
+    if len(re.findall(r"<button\b", html, flags=re.I)) + len(re.findall(r"<a\b", html, flags=re.I)) < 4:
+        issues.append("Add useful navigation and clear interactive calls to action.")
+
+    routes = list(dict.fromkeys(required_routes or []))
+    if len(routes) > 1:
+        missing_views = [
+            route for route in routes
+            if not re.search(
+                rf"(?:data-page|data-route-view|data-view)\s*=\s*['\"]{re.escape(route)}['\"]|id\s*=\s*['\"]page-{re.escape(route)}['\"]",
+                html, flags=re.I,
+            )
+        ]
+        missing_links = [
+            route for route in routes
+            if not re.search(
+                rf"href\s*=\s*['\"]#/{re.escape(route)}(?:['\"?])|data-route\s*=\s*['\"]{re.escape(route)}['\"]",
+                html, flags=re.I,
+            )
+        ]
+        scripts = "\n".join(re.findall(r"<script\b[^>]*>(.*?)</script\s*>", html, flags=re.I | re.S))
+        route_anchor_tags = re.findall(
+            r"<a\b[^>]*href\s*=\s*['\"]#/[a-z0-9_-]+['\"][^>]*>",
+            html,
+            flags=re.I,
+        )
+        route_marker_names = {
+            marker.lower()
+            for tag in route_anchor_tags
+            for marker in re.findall(r"\bdata-([a-z][a-z0-9_-]*)\s*=", tag, flags=re.I)
+        }
+        inconsistent_markers = len(route_marker_names) > 1
+        unhandled_markers = [
+            marker for marker in route_marker_names
+            if not re.search(
+                rf"data-{re.escape(marker)}|dataset\.{re.escape(marker.replace('-', '_'))}",
+                scripts,
+                flags=re.I,
+            )
+        ]
+        has_hashchange = bool(re.search(r"addEventListener\s*\(\s*['\"]hashchange['\"]", scripts, flags=re.I))
+        has_popstate = bool(re.search(r"addEventListener\s*\(\s*['\"]popstate['\"]", scripts, flags=re.I))
+        has_route_click_handler = bool(
+            re.search(r"addEventListener\s*\(\s*['\"]click['\"]", scripts, flags=re.I)
+            and ("data-route" in scripts or any(f"data-{marker}" in scripts for marker in route_marker_names))
+        )
+        if missing_views or missing_links:
+            issues.append(
+                "Implement true separate client-side page views for every requested route, not a single long scrolling page. "
+                f"Missing page views: {missing_views}; missing navigation links: {missing_links}. "
+                "Use href='#/route', one data-page='route' view per route, and working hashchange/back/forward routing."
+            )
+        if inconsistent_markers or unhandled_markers or not has_hashchange or not has_popstate or not has_route_click_handler:
+            issues.append(
+                "Multi-page navigation wiring is inconsistent or incomplete. Use ONE route attribute consistently on every route link, preferably data-route; "
+                f"route-link attributes found: {sorted(route_marker_names)}, unhandled attributes: {unhandled_markers}. "
+                "Attach a click handler for those route links, render the page selected by location.hash, and support both hashchange and popstate. "
+                "Do not mix data-link, data-nav and data-route."
+            )
+        if re.search(r"router\.navigate", html, flags=re.I) and not re.search(r"(?:window\.)?router\s*=|const\s+router\s*=|let\s+router\s*=", scripts, flags=re.I):
+            issues.append(
+                "A control calls router.navigate but no router object is defined. Define window.router.navigate or use the shared data-route click handler."
+            )
+        if "archireturn" in scripts.casefold():
+            issues.append(
+                "The JavaScript contains a malformed localStorage/getUser expression ('archireturn'). Fix the JavaScript syntax and never store passwords in localStorage."
+            )
+
+    if "login" in routes:
+        if not re.search(r"(?:data-page|data-route-view|data-view)\s*=\s*['\"]login['\"]", html, flags=re.I) or not re.search(r"type\s*=\s*['\"]password['\"]", html, flags=re.I):
+            issues.append("Create a distinct Login page view with an accessible email/password form.")
+    if "register" in routes:
+        if not re.search(r"(?:data-page|data-route-view|data-view)\s*=\s*['\"]register['\"]", html, flags=re.I) or len(re.findall(r"type\s*=\s*['\"]password['\"]", html, flags=re.I)) < (3 if "login" in routes else 2):
+            issues.append("Create a distinct Registration page view with an accessible password form and confirmation field; include a separate login password field when login is also requested.")
+
+    if image_assets:
+        decoded_html = html_unescape(html)
+        embedded = [
+            asset for asset in image_assets
+            if asset.get("image_url") and asset["image_url"] in decoded_html
+        ]
+        if not embedded:
+            issues.append(
+                "Use the exact supplied Unsplash image_url values in the generated HTML; do not invent or rewrite image URLs."
+            )
+        else:
+            missing_credit = [
+                asset for asset in embedded
+                if asset.get("photo_page")
+                and asset["photo_page"].split("?")[0] not in decoded_html
+            ]
+            missing_name = [
+                asset for asset in embedded
+                if asset.get("photographer")
+                and asset["photographer"] not in decoded_html
+            ]
+            missing_photographer_link = [
+                asset for asset in embedded
+                if asset.get("photographer_url")
+                and asset["photographer_url"].split("?")[0] not in decoded_html
+            ]
+            if missing_credit or missing_name or missing_photographer_link:
+                issues.append(
+                    "Add visible Unsplash attribution for every used photo: show the photographer name and link to the supplied photo_page URL."
+                )
+    # Catch common broken/local paths that violate the standalone-file contract.
+    if re.search(r"(?:src|href)\s*=\s*[\"'](?:\.\.?/|/)(?!/)", html, flags=re.I):
+        issues.append("Remove local relative asset references; the page must run as one standalone HTML file.")
+    return issues
+
+
+async def _repair_html_quality(
+    html: str,
+    issues: list[str],
+    blueprint: dict[str, Any],
+    client: httpx.AsyncClient,
+    headers: dict[str, str],
+    image_assets: list[dict[str, str]] | None = None,
+    required_routes: list[str] | None = None,
+) -> str:
+    """Use one bounded model pass to repair observable quality problems."""
+    if not issues:
+        return html
+    if len(html) > MAX_REPAIR_SOURCE_CHARS:
+        logger.warning(
+            "Skipping HTML repair because source is %d characters (limit %d)",
+            len(html), MAX_REPAIR_SOURCE_CHARS,
+        )
+        return html
+
+    repair_prompt = (
+        "You are a senior frontend QA engineer and creative director. Improve this "
+        "website while preserving its brand, content, working interactions and "
+        "single-file requirement. Fix every listed issue. Do not remove working "
+        "features to make the page shorter. Return only one complete HTML document "
+        "from <!DOCTYPE html> through </html>, with inline CSS and JavaScript.\n\n"
+        "Required fixes:\n- " + "\n- ".join(issues) +
+        "\n\nBusiness brief:\n" +
+        json.dumps(blueprint, ensure_ascii=False, default=str)[:5000] +
+        "\n\nRequired independent page routes (each must be a distinct view, not a scroll section):\n" +
+        json.dumps(required_routes or [], ensure_ascii=False) +
+        "\n\nAvailable Unsplash assets (use exact URLs and include attribution):\n" +
+        json.dumps([
+            {key: asset.get(key, "") for key in ("image_url", "alt", "photographer", "photographer_url", "photo_page")}
+            for asset in (image_assets or [])[:PROMPT_IMAGE_ASSET_LIMIT]
+        ], ensure_ascii=False)[:10000] +
+        "\n\nCurrent HTML:\n" + html
+    )
+    payload = {
+        "model": GROQ_WEBSITE_MODEL,
+        "messages": [
+            {"role": "system", "content": "Repair and polish standalone HTML. Output HTML only."},
+            {"role": "user", "content": repair_prompt},
+        ],
+        "temperature": 0.25,
+        "max_completion_tokens": GROQ_WEBSITE_REPAIR_MAX_COMPLETION_TOKENS,
+        "reasoning_effort": GROQ_WEBSITE_REASONING_EFFORT,
+        "stream": False,
+    }
+    try:
+        response = await _post_groq_chat_completion(
+            client, headers, payload, stage="HTML quality repair"
+        )
+        content = response.json()["choices"][0]["message"]["content"]
+        repaired = _extract_html(content)
+        repaired_issues = _static_quality_audit(repaired, image_assets, required_routes)
+        # Never accept a repair that is substantially shorter or adds more QA issues.
+        if len(repaired) < min(len(html) * 0.65, 6500):
+            logger.warning("Keeping original HTML: repair output was substantially shorter")
+            return html
+        if len(repaired_issues) > len(issues):
+            logger.warning("Keeping original HTML: repair increased QA issues from %d to %d", len(issues), len(repaired_issues))
+            return html
+        return repaired
+    except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError,
+            StandaloneHTMLGenerationError) as exc:
+        logger.warning("Website HTML quality repair failed; keeping original: %s", type(exc).__name__)
+        return html
+
+
+def _prompts(
+    blueprint: dict[str, Any],
+    additional_instructions: str,
+    image_assets: list[dict[str, str]] | None = None,
+) -> tuple[str, str]:
+    system = r"""
+You are the lead creative director, award-winning product designer, and senior
+front-end engineer at a premium digital studio. Your job is to create a
+visually distinctive, polished, production-quality FRONTEND website.
+
+OUTPUT CONTRACT — NON-NEGOTIABLE
+- Return exactly one complete HTML document, beginning with <!DOCTYPE html>
+  and ending with </html>.
+- The only deliverable is index.html.
+- Put every CSS rule inside <style> and every JavaScript behavior inside
+  <script>. No external CSS/JS files, imports, React, JSX, TSX, Vue, Angular,
+  npm, package.json, build tools, or local assets.
+- It must open by double-clicking index.html in Chrome or Edge.
+- CDN libraries are optional; prefer native HTML/CSS/JS.
+- Only use remote image URLs supplied in the image_assets array. Do not guess or fabricate stock-image URLs. Never use broken-image placeholders,
+  grey "No Image" boxes, empty image panels, or blank decorative sections.
+- Do not output Markdown fences, explanations, or a file list.
+
+CREATIVE DIRECTION — MAKE IT LOOK LIKE AN ADVANCED AGENCY-BUILT WEBSITE
+Do NOT produce a generic template, plain document, default browser controls,
+or a minimal wireframe. Make deliberate visual decisions based on the business,
+audience, and content:
+- Establish a memorable art direction: strong hero composition, confident
+  typography, rich but controlled palette, intentional whitespace, layered
+  surfaces, depth, and clear visual hierarchy.
+- Use a distinctive layout, not the same centered title + cards pattern for
+  every project. Mix asymmetric grids, editorial split layouts, overlapping
+  elements, full-bleed visual moments, bento layouts, product showcases,
+  visual storytelling, and carefully composed sections where appropriate.
+- Make the first screen immediately impressive. The hero must have a strong
+  headline, concise supporting copy, a clear primary CTA, and a real visual
+  focal point such as a relevant photograph, collage, illustration made with
+  CSS/SVG, product composition, or layered visual card.
+- Support any website category, industry, audience, or business model described by the user; never assume the project is a grocery, retail, or food website. Derive visual choices and image subjects from the user's actual project brief. Use the supplied image asset library when present. Copy each selected image_url exactly as supplied; do not alter, shorten, encode, or invent image URLs. Keep photographer attribution links near the image or in a credits area/footer using the supplied photographer_url and photo_page.
+  Use different supplied images for different products/sections where appropriate. If fewer than 3 assets are supplied, do NOT fabricate external image URLs. Create original inline SVG, CSS compositions, product mockups, diagrams, or typographic layouts for remaining visual moments.
+  Never use grey "No Image" boxes or broken-image placeholders.
+- For product cards, use an image area with object-fit: cover, attractive
+  cropping, consistent aspect ratios, and graceful onerror fallback.
+- Avoid low-contrast text. Never put white text on a pale background or dark
+  text on a dark background. Check every hero overlay and section pairing.
+- Use a coherent type system with expressive display headings and highly
+  readable body text. System font stacks are acceptable; Google Fonts may be
+  loaded remotely with a sensible fallback.
+- Add fine details: subtle borders, shadows, gradients, badges, iconography,
+  hover states, micro-interactions, and responsive spacing. Avoid excessive
+  glassmorphism, random gradients, emoji-only icons, and visual clutter.
+- The design must feel intentionally art-directed for THIS brief, not copied
+  from a generic starter theme.
+
+MULTI-PAGE NAVIGATION AND ACCOUNT SCREENS
+- A single index.html file does NOT mean the website must be one long scrolling page.
+- Treat each item in required_route_views as a distinct, independently navigable page view.
+  Do not implement About, Services, Portfolio, Contact, Login, or Registration as
+  merely anchors that scroll down the Home page when they are listed as routes.
+- Implement a lightweight client-side hash router using routes such as #/home,
+  #/about, #/portfolio, #/services, #/contact, #/login and #/register.
+- Provide one dedicated content view per route using the exact markup contract
+  <main> with child elements such as <section data-page="home"> and
+  <section data-page="about">. Only the active page view should be visible.
+- Navigation links must use href="#/route" AND data-route="route" consistently
+  on every route link in both header and footer. Do not mix data-link, data-nav,
+  data-page and data-route for the same navigation system.
+- Install one delegated click handler (for example, document.addEventListener("click", ...)
+  that finds the nearest [data-route] element) and read its dataset.route value.
+- Define the route renderer and router before any inline handler can call them;
+  preferably use data-route on buttons instead of inline onclick handlers.
+- The router must support direct route loads from location.hash, hashchange,
+  browser Back/Forward, active navigation state, mobile menu close-after-navigation,
+  and scroll-to-top on page changes. Prefer changing location.hash for navigation
+  so routing works inside sandboxed preview iframes as well as in a downloaded file.
+- Make only the selected page view visible. Use the same route ID for the
+  href hash, data-route value, and matching data-page view.
+- Do not replace route links with href="#about" section scrolling when a separate
+  About route is requested. Sections within each route may still use section anchors.
+- Create Login and Registration views only when they are requested in the brief,
+  required_route_views, or additional instructions. Make them polished, accessible,
+  distinct screens with email/password fields, password confirmation on registration,
+  client-side validation, and links between the two screens.
+- For standalone frontends without a backend, label authentication as a DEMO. Never
+  claim an account was created or a user was authenticated; do not persist passwords
+  or store credentials in localStorage. Explain that real authentication needs a
+  secure backend. Preserve a clean integration point for a future auth API.
+- If the user explicitly requests separate physical HTML files or a multi-file
+  framework project, do not pretend hash views are separate files; follow the
+  selected project mode and its output contract instead.
+
+MOTION AND INTERACTION
+- Add purposeful, smooth motion: initial hero entrance, staggered section/card
+  reveals using IntersectionObserver, refined hover lift/image zoom, animated
+  navigation indicator, button feedback, and tasteful background movement
+  where it supports the design.
+- Use CSS keyframes and IntersectionObserver; respect prefers-reduced-motion.
+- Animations must be smooth and restrained, not distracting or constantly
+  moving. Avoid flashing, aggressive parallax, and excessive bouncing.
+- Every visible control must work: navigation anchors or page switching,
+  mobile menu, search/filter/sort where relevant, tabs/accordions, cart
+  add/remove/quantity and total where relevant, and form validation/feedback.
+- Do not use href="#" for dead links. Use real section anchors or buttons.
+- Make the layout responsive at mobile, tablet, and desktop sizes.
+- Use accessible semantic HTML, labels, focus states, keyboard behavior,
+  descriptive image alt text, and adequate color contrast.
+
+CONTENT AND COMPLETENESS
+- Use the user's business name, product names, audience, features, and
+  requirements from the brief. Do not replace them with unrelated filler.
+- Create a complete page flow: navigation, hero, meaningful content sections,
+  proof/trust, useful calls to action, and a polished footer. Include only
+  sections that make sense; do not create empty sections just to fill space.
+- Do not repeat the same footer, hero, blank panel, or section multiple times.
+- Do not leave huge empty whitespace blocks, unexplained blank rectangles,
+  placeholder copy, TODOs, or unfinished components.
+- Forms should validate locally and show a clear demo confirmation.
+- Browser localStorage may support a local demo cart or preferences.
+- Product names and prices from the brief must be preserved. If no prices are
+  supplied, use clearly illustrative sample prices and label them as examples.
+- Never invent claims, certifications, testimonials, addresses, or guarantees.
+
+TRUTHFUL FUNCTIONALITY AND SAFETY
+- A standalone frontend can demonstrate interactions locally, but it cannot
+  provide real secure authentication, payment processing, email delivery,
+  shared database persistence, or multi-user server-side workflows.
+- Do not claim that those backend capabilities are live. Clearly label
+  account/checkout/contact flows as demos when they are frontend-only.
+- Never include API keys, passwords, secrets, or private credentials.
+- Avoid unsafe eval, remote code injection, or dynamically executing user input.
+
+FINAL QUALITY CHECK BEFORE RESPONDING
+Silently verify:
+1. Exactly one complete HTML document is present.
+2. All styling and application JavaScript are inline.
+3. There are no local asset references or extra files required.
+4. Every image has useful alt text and a graceful fallback.
+5. Hero text has strong contrast and is readable.
+6. No empty/duplicate sections or grey "No Image" placeholders remain.
+7. Every visible button/link has a meaningful action.
+8. The page is responsive and reduced-motion friendly.
+9. The result looks custom-designed, image-rich, and premium.
+10. Every navigation link uses the same data-route convention as the click handler.
+11. Direct hash routes, hashchange, browser Back and Forward all show the right page.
+12. No JavaScript syntax errors, malformed localStorage calls, or undefined router references.
+Return only the HTML.
+""".strip()
+
+    required_routes = _required_route_slugs(blueprint, additional_instructions)
+    brief = {
+        "website_blueprint": blueprint,
+        "required_route_views": required_routes,
+        "routing_requirement": (
+            "Create distinct client-side page views for each required route; do not collapse them into scroll sections. "
+            "Use #/route navigation and support browser history."
+            if len(required_routes) > 1 else
+            "Use a single-page layout only if the brief genuinely requests a one-page landing site."
+        ),
+        "image_assets": [
+            {
+                key: asset.get(key, "")
+                for key in ("image_url", "alt", "photographer", "photographer_url", "photo_page")
+            }
+            for asset in (image_assets or [])[:PROMPT_IMAGE_ASSET_LIMIT]
+        ],
+        "additional_instructions": (additional_instructions or "")[:5000],
+        "visual_quality_priority": (
+            "Prioritize visual quality, imagery, creative layout, animation, "
+            "readability and complete working interactions. Do not simplify "
+            "the design merely to save tokens."
+        ),
+    }
+    user = (
+        "Design and implement this website as a premium creative studio would. "
+        "Use required_route_views exactly: each requested page must be its own navigable view, "
+        "not just an anchor section on the home page. Preserve the business purpose, "
+        "brand details, requested features and product data. Make it visually "
+        "rich, original, image-led and animated, while obeying the single-file "
+        "HTML contract.\n\n"
+        + json.dumps(brief, ensure_ascii=False, default=str)[:18000]
+    )
+    return system, user
+
+
+def _strip_html_fence(content: str) -> str:
+    """Remove optional Markdown fences without damaging partial HTML output."""
+    text = (content or "").strip()
+    text = re.sub(r"^```(?:html)?\s*", "", text, flags=re.I)
+    text = re.sub(r"\s*```$", "", text)
+    return text.strip()
+
+
+def _extract_html_prefix(content: str) -> str:
+    """Return the HTML document prefix even when Groq stopped mid-document."""
+    if not isinstance(content, str) or not content.strip():
+        raise StandaloneHTMLGenerationError("Groq returned an empty response.")
+    text = _strip_html_fence(content)
+    start = re.search(r"<!doctype\s+html|<html\b", text, flags=re.I)
+    if not start:
+        raise StandaloneHTMLGenerationError(
+            "Groq did not start its response with an HTML document."
+        )
+    html = text[start.start():].strip()
+    if len(html) > MAX_HTML_CHARS:
+        raise StandaloneHTMLGenerationError(
+            f"Generated HTML exceeds the {MAX_HTML_CHARS:,}-character safety limit."
+        )
+    return html
+
+
+def _append_html_continuation(existing: str, continuation: str) -> str:
+    """Append a continuation while removing an exact repeated boundary."""
+    piece = _strip_html_fence(continuation)
+    if not piece:
+        return existing
+
+    # Some models repeat a short portion of the supplied tail before continuing.
+    max_overlap = min(len(existing), len(piece), 3000)
+    for overlap in range(max_overlap, 48, -1):
+        if existing[-overlap:] == piece[:overlap]:
+            return existing + piece[overlap:]
+    # Preserve the exact byte boundary; the model is instructed to continue at
+    # the next character, and inserting whitespace can break a JS token/string.
+    return existing + piece
+
+
+def _extract_html(content: str) -> str:
+    """Validate and return a complete standalone HTML document."""
+    html = _extract_html_prefix(content)
+    end = re.search(r"</html\s*>", html, flags=re.I)
+    if not end:
+        raise StandaloneHTMLGenerationError(
+            "Groq returned incomplete HTML without a closing </html> tag."
+        )
+
+    html = html[:end.end()].strip()
+    if re.search(
+        r"""(?:src|href)\s*=\s*["'](?:\.{1,2}/|/)["']""",
+        html,
+        flags=re.I,
+    ):
+        raise StandaloneHTMLGenerationError(
+            "Generated HTML references a local asset. Inline all CSS and JavaScript."
+        )
+
+    if not re.search(r"<style\b", html, flags=re.I):
+        raise StandaloneHTMLGenerationError(
+            "Generated page has no embedded CSS. Please regenerate."
+        )
+    return html
+
+
+def _visible_message_content(message: dict[str, Any]) -> str:
+    """Extract visible assistant text without treating reasoning as website code."""
+    content = message.get("content")
+    if isinstance(content, str):
+        return content.strip()
+    if isinstance(content, list):
+        chunks: list[str] = []
+        for item in content:
+            if isinstance(item, dict) and item.get("type") in {"text", "output_text"}:
+                text = item.get("text")
+                if isinstance(text, str) and text.strip():
+                    chunks.append(text)
+        return "\n".join(chunks).strip()
+    return ""
+
+
+async def _generate_html_with_continuations(
+    client: httpx.AsyncClient,
+    headers: dict[str, str],
+    initial_payload: dict[str, Any],
+    blueprint: dict[str, Any],
+    required_routes: list[str],
+) -> tuple[str, int, str]:
+    """Generate HTML in bounded chunks if Groq truncates the first response.
+
+    Continuation prompts contain only the final HTML tail rather than the entire
+    original design prompt/document, keeping subsequent TPM reservations lower.
+    """
+    response = await _post_groq_chat_completion(
+        client, headers, initial_payload, stage="website HTML generation"
+    )
+    data = response.json()
+    choices = data.get("choices") or []
+    if not choices:
+        raise StandaloneHTMLGenerationError("Groq returned no completion choices.")
+
+    choice = choices[0]
+    message = choice.get("message") or {}
+    content = _visible_message_content(message)
+    finish_reason = str(choice.get("finish_reason") or "unknown")
+    if not content:
+        reasoning_chars = len(str(message.get("reasoning") or ""))
+        refusal = str(message.get("refusal") or "").strip()
+        logger.warning(
+            "Groq returned no visible HTML in initial generation (finish_reason=%s, reasoning_chars=%d, refusal=%s)",
+            finish_reason, reasoning_chars, bool(refusal),
+        )
+        detail = f"Groq returned no visible HTML (finish_reason={finish_reason})."
+        if refusal:
+            detail += f" Provider refusal: {refusal[:300]}"
+        elif reasoning_chars:
+            detail += " The model produced reasoning but no visible HTML; reduce reasoning effort or retry."
+        raise StandaloneHTMLGenerationError(detail)
+
+    html = _extract_html_prefix(content)
+    if re.search(r"</html\s*>", html, flags=re.I):
+        return _extract_html(html), 0, finish_reason
+
+    continuations = 0
+    empty_retries = 0
+    use_compact_retry = False
+    while continuations < GROQ_WEBSITE_MAX_CONTINUATIONS:
+        if len(html) >= MAX_HTML_CHARS:
+            raise StandaloneHTMLGenerationError(
+                f"Generated HTML exceeded the {MAX_HTML_CHARS:,}-character safety limit while continuing."
+            )
+
+        if use_compact_retry:
+            # Retry with a shorter tail and a direct instruction. This is useful
+            # when GPT-OSS returns only reasoning and no visible continuation.
+            tail = html[-2200:]
+            continuation_prompt = (
+                "OUTPUT CODE NOW. Continue this incomplete HTML file. The next "
+                "character must follow the supplied tail. Do not explain, analyse, "
+                "or repeat the tail. Finish any open HTML/CSS/JavaScript and include "
+                "the closing </html> tag. Return only the missing code.\n\n"
+                f"Project: {str(blueprint.get('project_name', 'Website'))[:80]}\n"
+                f"Required routes: {json.dumps(required_routes, ensure_ascii=False)}\n"
+                f"Last existing HTML characters (context only):\n{tail}"
+            )
+            stage = f"HTML continuation recovery {empty_retries}"
+        else:
+            tail = html[-5000:]
+            continuation_prompt = (
+                "Continue this incomplete HTML document from the exact next character. "
+                "Do not restart, repeat the supplied tail, analyse, or add explanations. "
+                "Return only the remaining HTML/CSS/JavaScript needed to complete the "
+                "same index.html file, including </html>.\n\n"
+                f"Project: {str(blueprint.get('project_name', 'Website'))[:120]}\n"
+                f"Required page routes: {json.dumps(required_routes, ensure_ascii=False)}\n"
+                f"Current document ending (context only):\n{tail}"
+            )
+            stage = f"HTML continuation {continuations + 1}"
+
+        continuation_payload = {
+            "model": GROQ_WEBSITE_MODEL,
+            "messages": [
+                {
+                    "role": "system",
+                    "content": "You are a code completion engine. Output the missing HTML code immediately. No analysis or explanations.",
+                },
+                {"role": "user", "content": continuation_prompt},
+            ],
+            "temperature": 0.1,
+            "max_completion_tokens": GROQ_WEBSITE_CONTINUATION_MAX_COMPLETION_TOKENS,
+            "reasoning_effort": GROQ_WEBSITE_REASONING_EFFORT,
+            "stream": False,
+        }
+        response = await _post_groq_chat_completion(
+            client, headers, continuation_payload, stage=stage
+        )
+        data = response.json()
+        choices = data.get("choices") or []
+        if not choices:
+            raise StandaloneHTMLGenerationError(
+                f"Groq returned no choices during {stage}."
+            )
+        choice = choices[0]
+        message = choice.get("message") or {}
+        piece = _visible_message_content(message)
+        finish_reason = str(choice.get("finish_reason") or "unknown")
+
+        if not piece:
+            reasoning_chars = len(str(message.get("reasoning") or ""))
+            refusal = str(message.get("refusal") or "").strip()
+            usage = data.get("usage") or {}
+            logger.warning(
+                "Groq returned empty visible continuation (stage=%s, finish_reason=%s, reasoning_chars=%d, completion_tokens=%s, refusal=%s)",
+                stage, finish_reason, reasoning_chars, usage.get("completion_tokens"), bool(refusal),
+            )
+            if refusal:
+                raise StandaloneHTMLGenerationError(
+                    f"Groq refused the HTML continuation: {refusal[:300]}"
+                )
+            if empty_retries < GROQ_WEBSITE_EMPTY_CONTINUATION_RETRIES:
+                empty_retries += 1
+                use_compact_retry = True
+                continue
+            detail = (
+                "Groq returned an empty visible HTML continuation even after a compact retry "
+                f"(finish_reason={finish_reason}, reasoning_chars={reasoning_chars}, "
+                f"completion_tokens={usage.get('completion_tokens', 'unknown')}). "
+                "This is not proof of a TPM rate limit. Try again, or temporarily use a non-reasoning website model."
+            )
+            raise StandaloneHTMLGenerationError(detail)
+
+        use_compact_retry = False
+        # If the model unexpectedly restarts with a complete document, use it
+        # rather than appending a second document to the partial one.
+        if re.search(r"<!doctype\s+html|<html\b", piece, flags=re.I) and re.search(
+            r"</html\s*>", piece, flags=re.I
+        ):
+            html = _extract_html(piece)
+            continuations += 1
+            return html, continuations, finish_reason
+
+        html = _append_html_continuation(html, piece)
+        continuations += 1
+        if re.search(r"</html\s*>", html, flags=re.I):
+            return _extract_html(html), continuations, finish_reason
+
+        logger.warning(
+            "Groq HTML remains incomplete after continuation %d (finish_reason=%s, chars=%d)",
+            continuations, finish_reason, len(html),
+        )
+
+    raise StandaloneHTMLGenerationError(
+        "Groq stopped before completing the HTML document after "
+        f"{GROQ_WEBSITE_MAX_CONTINUATIONS} continuation attempts "
+        f"(last finish_reason={finish_reason}, accumulated_chars={len(html)}). "
+        "The output may still be exceeding the available token budget; retry after the rate window resets."
+    )
+
+
+async def generate_standalone_html(
+    blueprint: dict[str, Any],
+    additional_instructions: str = "",
+) -> dict[str, Any]:
+    """Generate one premium standalone index.html with image retrieval and QA repair."""
+    headers = {
+        "Authorization": f"Bearer {_get_api_key()}",
+        "Content-Type": "application/json",
+    }
+
+    try:
+        async with httpx.AsyncClient(timeout=GROQ_WEBSITE_TIMEOUT) as client:
+            # Image search is optional. If no Unsplash key is configured, the
+            # generator still works and uses model-selected imagery/compositions.
+            image_assets = await _search_unsplash_assets(blueprint, client)
+            system_prompt, user_prompt = _prompts(
+                blueprint,
+                additional_instructions,
+                image_assets=image_assets,
+            )
+            payload = {
+                "model": GROQ_WEBSITE_MODEL,
+                "messages": [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ],
+                "temperature": 0.45,
+                "max_completion_tokens": GROQ_WEBSITE_MAX_COMPLETION_TOKENS,
+                "reasoning_effort": GROQ_WEBSITE_REASONING_EFFORT,
+                "stream": False,
+            }
+            required_routes = _required_route_slugs(blueprint, additional_instructions)
+            html, continuation_count, final_finish_reason = await _generate_html_with_continuations(
+                client, headers, payload, blueprint, required_routes
+            )
+            issues_before = _static_quality_audit(html, image_assets, required_routes)
+            html = await _repair_html_quality(
+                html, issues_before, blueprint, client, headers, image_assets, required_routes
+            )
+            issues_after = _static_quality_audit(html, image_assets, required_routes)
+            critical_navigation_failures = [
+                issue for issue in issues_after
+                if issue.startswith("Multi-page navigation wiring is inconsistent or incomplete.")
+                or issue.startswith("A control calls router.navigate but no router object is defined.")
+                or issue.startswith("The JavaScript contains a malformed localStorage/getUser expression")
+            ]
+            if critical_navigation_failures:
+                raise StandaloneHTMLGenerationError(
+                    "Generated website failed its navigation integrity checks after automatic repair: "
+                    + " | ".join(critical_navigation_failures)
+                )
+            unsplash_downloads_tracked = await _trigger_unsplash_downloads(
+                image_assets, html, client
+            )
+
+    except httpx.TimeoutException as exc:
+        raise StandaloneHTMLGenerationError(
+            "Groq website generation timed out. Please try again."
+        ) from exc
+    except httpx.HTTPStatusError as exc:
+        status = exc.response.status_code
+        try:
+            detail = exc.response.json()
+        except ValueError:
+            detail = exc.response.text[:1000]
+        raise StandaloneHTMLGenerationError(
+            f"AI provider returned HTTP {status}: {str(detail)[:1200]}"
+        ) from exc
+    except httpx.HTTPError as exc:
+        raise StandaloneHTMLGenerationError(
+            f"Could not connect to an external service: {type(exc).__name__}."
+        ) from exc
+    except (ValueError, KeyError, IndexError, TypeError) as exc:
+        raise StandaloneHTMLGenerationError(
+            "AI provider returned an unexpected response format."
+        ) from exc
+
+    return {
+        "files": {"index.html": html},
+        "provider": "groq_standalone",
+        "model": GROQ_WEBSITE_MODEL,
+        "total_characters": len(html),
+        "quality_review": {
+            "reviewed": True,
+            "required_route_views": _required_route_slugs(blueprint, additional_instructions),
+            "initial_issues": len(issues_before),
+            "remaining_issues": issues_after,
+            "image_assets_found": len(image_assets),
+            "image_assets_used": sum(
+                1 for asset in image_assets
+                if asset.get("image_url") and asset["image_url"] in html_unescape(html)
+            ),
+            "unsplash_downloads_tracked": unsplash_downloads_tracked,
+            "image_provider": "unsplash" if image_assets else "inline_css_or_svg",
+            "image_search_queries": _image_search_queries(blueprint),
+            "max_completion_tokens": GROQ_WEBSITE_MAX_COMPLETION_TOKENS,
+            "continuation_max_completion_tokens": GROQ_WEBSITE_CONTINUATION_MAX_COMPLETION_TOKENS,
+            "continuations_used": continuation_count,
+            "final_finish_reason": final_finish_reason,
+            "rate_limit_retries": GROQ_RATE_LIMIT_MAX_RETRIES,
+            "reasoning_effort": GROQ_WEBSITE_REASONING_EFFORT,
+            "empty_continuation_retries": GROQ_WEBSITE_EMPTY_CONTINUATION_RETRIES,
+        },
+    }

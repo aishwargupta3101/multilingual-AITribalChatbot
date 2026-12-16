@@ -342,16 +342,11 @@ def show_sidebar():
             "📜 History",
             "⚙ Settings"
         ]
-
         if "sidebar_navigation" not in st.session_state:
             current_page = st.session_state.get("selected_page", "🏠 Home")
             st.session_state.sidebar_navigation = (
                 current_page if current_page in navigation_options else "💬 Chat"
             )
-
-        # Only the radio callback changes the active page. Do not assign the
-        # radio's current value to selected_page on every rerun: tool pages
-        # opened from the (+) menu intentionally keep Chat selected here.
         st.radio(
             "Navigation",
             navigation_options,
@@ -359,10 +354,6 @@ def show_sidebar():
             label_visibility="collapsed",
             on_change=_sync_sidebar_page
         )
-
-        # The radio remains on Chat while a workspace is opened from the
-        # (+) Tools menu. A dedicated button is therefore needed: clicking
-        # an already-selected Chat radio option does not trigger on_change.
         if st.session_state.get("selected_page") not in (
             "🏠 Home",
             "💬 Chat",
@@ -377,10 +368,6 @@ def show_sidebar():
                 on_click=_go_to_chat,
                 type="primary",
             )
-
-        # Do not overwrite selected_page here.
-        # Tool buttons set selected_page directly and the app router
-        # must be allowed to render the selected workspace.
 
         html_block(
             """

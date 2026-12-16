@@ -66,6 +66,7 @@ class Settings(BaseSettings):
     AUTH_ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
     AUTH_TOKEN_ISSUER: str = "tribal-ai"
     GOOGLE_CLIENT_ID: str = ""
+    TRIBAL_DEV_MODE: bool = False
     model_config = SettingsConfigDict(
         env_file=".env",
         case_sensitive=True,

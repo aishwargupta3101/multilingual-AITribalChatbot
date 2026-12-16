@@ -1,0 +1,539 @@
+
+"""
+v0 Platform API v2 client for Tribal AI Website Builder.
+
+Responsibilities:
+1. Create a v0 chat.
+2. Wait for assistant generation to finish.
+3. Retrieve generated project files.
+4. Normalize file contents.
+5. Return project files and v0 metadata to the backend.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import base64
+import json
+import logging
+import os
+from typing import Any
+import httpx
+from dotenv import load_dotenv
+load_dotenv()
+logger = logging.getLogger(__name__)
+V0_API_BASE = os.getenv(
+    "V0_API_BASE",
+    "https://v0.app/api/v2",
+).rstrip("/")
+
+V0_MODEL_ID = os.getenv("V0_MODEL_ID", "v0-pro")
+
+V0_TIMEOUT = float(os.getenv("V0_TIMEOUT", "240"))
+
+V0_POLL_INTERVAL = float(
+    os.getenv("V0_POLL_INTERVAL", "3")
+)
+
+V0_MAX_POLLS = int(
+    os.getenv("V0_MAX_POLLS", "180")
+)
+class V0APIError(RuntimeError):
+    """Raised when a v0 API operation fails."""
+
+def _api_key() -> str:
+    key = os.getenv("V0_API_KEY", "").strip()
+
+    if not key:
+        raise V0APIError(
+            "V0_API_KEY is missing. "
+            "Configure it in your backend environment."
+        )
+
+    return key
+
+
+def _headers() -> dict[str, str]:
+    return {
+        "Authorization": f"Bearer {_api_key()}",
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+    }
+def _build_system_prompt(
+    blueprint: dict[str, Any],
+) -> str:
+
+    stack = (
+        blueprint.get("stack")
+        or blueprint.get("technology_stack")
+        or blueprint.get("framework")
+        or "Next.js, TypeScript and Tailwind CSS"
+    )
+
+    return f"""
+You are a senior product designer and full-stack engineer
+working for Tribal AI Website Builder.
+
+Create a complete, professional and visually distinctive website.
+
+Requested technology stack: {stack}
+
+DESIGN REQUIREMENTS:
+- Create a unique visual identity for the requested business.
+- Avoid generic AI-generated template designs.
+- Use professional typography and consistent spacing.
+- Create a strong hero section with meaningful visual hierarchy.
+- Use attractive colours, gradients, shadows and depth.
+- Include suitable imagery and realistic business content.
+- Create reusable components and consistent design tokens.
+- Add subtle animations, transitions and hover interactions.
+- Build responsive desktop, tablet and mobile layouts.
+- Ensure accessible contrast and semantic HTML.
+
+DEVELOPMENT REQUIREMENTS:
+- Generate a complete runnable project.
+- Follow the requested framework and language.
+- If no framework is specified, use Next.js,
+  TypeScript and Tailwind CSS.
+- Include all necessary source files and package configuration.
+- Make navigation and interactive controls functional.
+- Include a README with setup instructions.
+- Never hardcode secrets or API keys.
+- Do not claim backend integrations work unless implemented.
+
+The final result should look like a professionally designed
+commercial website, not a basic HTML demonstration.
+""".strip()
+
+
+def _build_user_prompt(
+    blueprint: dict[str, Any],
+    additional_instructions: str = "",
+) -> str:
+
+    brief = json.dumps(
+        blueprint,
+        ensure_ascii=False,
+        default=str,
+        indent=2,
+    )
+
+    prompt = (
+        "Build a complete website project using the following brief:\n\n"
+        + brief[:16000]
+    )
+
+    if additional_instructions:
+        prompt += (
+            "\n\nAdditional coding instructions:\n"
+            + additional_instructions[:8000]
+        )
+
+    return prompt
+async def _request_json(
+    client: httpx.AsyncClient,
+    method: str,
+    path: str,
+    json_body: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+
+    url = f"{V0_API_BASE}{path}"
+
+    try:
+        response = await client.request(
+            method,
+            url,
+            headers=_headers(),
+            json=json_body,
+            timeout=V0_TIMEOUT,
+        )
+
+    except httpx.TimeoutException as exc:
+        raise V0APIError(
+            "v0 API request timed out."
+        ) from exc
+
+    except httpx.HTTPError as exc:
+        raise V0APIError(
+            f"Could not connect to v0 API: "
+            f"{type(exc).__name__}"
+        ) from exc
+
+    if response.is_error:
+        try:
+            detail = response.json()
+        except ValueError:
+            detail = response.text[:1200]
+
+        raise V0APIError(
+            f"HTTP {response.status_code}: "
+            f"{str(detail)[:1800]}"
+        )
+
+    try:
+        data = response.json()
+
+    except ValueError as exc:
+        raise V0APIError(
+            "v0 returned invalid JSON."
+        ) from exc
+
+    if not isinstance(data, dict):
+        raise V0APIError(
+            "v0 returned an unexpected response format."
+        )
+
+    return data
+def _extract_message(
+    data: dict[str, Any],
+) -> dict[str, Any]:
+
+    message = data.get("message", data)
+
+    if not isinstance(message, dict):
+        raise V0APIError(
+            "Invalid message response from v0."
+        )
+
+    return message
+
+
+def _extract_message_text(
+    message: dict[str, Any],
+) -> str:
+
+    collected: list[str] = []
+
+    content = message.get("content")
+
+    if isinstance(content, str):
+        collected.append(content)
+
+    parts = message.get("parts", [])
+
+    if isinstance(parts, list):
+
+        for part in parts:
+
+            if not isinstance(part, dict):
+                continue
+
+            if part.get("type") == "text":
+
+                value = part.get("text")
+
+                if isinstance(value, str):
+                    collected.append(value)
+
+    return "\n".join(collected)[:3000]
+
+async def _wait_until_files_ready(
+    client: httpx.AsyncClient,
+    chat_id: str,
+    message_id: str,
+) -> dict[str, Any]:
+    """
+    Poll the v0 assistant message until generation finishes.
+
+    A non-null finishReason indicates that generation has
+    completed. filesStatus is not treated as a mandatory
+    field because it may not be included in the response.
+    """
+
+    last_message: dict[str, Any] = {}
+
+    for attempt in range(V0_MAX_POLLS):
+
+        data = await _request_json(
+            client,
+            "GET",
+            f"/chats/{chat_id}/messages/{message_id}",
+        )
+
+        message = _extract_message(data)
+
+        last_message = message
+
+        finish_reason = message.get("finishReason")
+
+        files_status = message.get("filesStatus")
+
+        logger.info(
+            "v0 generation progress: "
+            "attempt=%s, finishReason=%s, filesStatus=%s",
+            attempt + 1,
+            finish_reason,
+            files_status,
+        )
+        if finish_reason is None:
+            await asyncio.sleep(V0_POLL_INTERVAL)
+            continue
+        if finish_reason in (
+            "error",
+            "content-filter",
+        ):
+            raise V0APIError(
+                f"v0 generation failed: {finish_reason}. "
+                f"Details: {_extract_message_text(message)}"
+            )
+        if finish_reason == "length":
+            raise V0APIError(
+                "v0 reached its generation length limit. "
+                "Try simplifying the website requirements."
+            )
+        if files_status == "failed":
+            raise V0APIError(
+                "v0 finished generating, but saving project "
+                "files failed. "
+                f"Assistant response: "
+                f"{_extract_message_text(message)}"
+            )
+        return message
+
+    raise V0APIError(
+        "v0 generation timed out. "
+        f"Last finishReason: "
+        f"{last_message.get('finishReason')}. "
+        f"Last filesStatus: "
+        f"{last_message.get('filesStatus')}."
+    )
+def _normalise_files(
+    data: dict[str, Any],
+) -> dict[str, str]:
+
+    raw_files = data.get("files")
+
+    if not isinstance(raw_files, list):
+
+        nested = data.get("data")
+
+        if isinstance(nested, dict):
+            raw_files = nested.get("files")
+
+    if not isinstance(raw_files, list):
+        raise V0APIError(
+            "v0 did not return a valid project files list."
+        )
+
+    result: dict[str, str] = {}
+
+    for item in raw_files:
+
+        if not isinstance(item, dict):
+            continue
+
+        path = (
+            item.get("path")
+            or item.get("name")
+        )
+
+        content = item.get("content")
+
+        encoding = item.get("encoding", "utf8")
+
+        if not isinstance(path, str) or not path.strip():
+            continue
+
+        if content is None:
+            continue
+        if encoding == "base64":
+
+            try:
+                decoded = base64.b64decode(
+                    content,
+                    validate=True,
+                )
+
+                content = decoded.decode("utf-8")
+
+            except (
+                ValueError,
+                UnicodeDecodeError,
+                TypeError,
+            ):
+                # Binary files are not editor text files.
+                continue
+
+        if isinstance(content, str):
+            result[path] = content
+
+    if not result:
+        raise V0APIError(
+            "v0 marked files as ready but returned "
+            "no readable text files."
+        )
+
+    return result
+async def _wait_for_project_files(
+    client: httpx.AsyncClient,
+    chat_id: str,
+    max_attempts: int = 40,
+    interval: float = 3.0,
+) -> dict[str, str]:
+    """
+    Retry retrieving generated files after the assistant message finishes.
+
+    v0 may finish the assistant message before the chat files endpoint is
+    ready. Only retry the specific 404 response indicating that the chat
+    has no files yet. Other API errors are raised immediately.
+    """
+    last_error: str | None = None
+
+    for attempt in range(max_attempts):
+        try:
+            response = await _request_json(
+                client,
+                "GET",
+                f"/chats/{chat_id}/files",
+            )
+
+            files = _normalise_files(response)
+            if files:
+                logger.info(
+                    "Retrieved %s readable files from v0 chat %s.",
+                    len(files),
+                    chat_id,
+                )
+                return files
+
+        except V0APIError as exc:
+            last_error = str(exc)
+            # Retry only the observed transient response. Do not hide
+            # authentication, permission, rate-limit, or server errors.
+            if "HTTP 404" not in last_error or "Chat has no files" not in last_error:
+                raise
+
+            logger.info(
+                "v0 chat files are not available yet (attempt %s/%s).",
+                attempt + 1,
+                max_attempts,
+            )
+
+        if attempt < max_attempts - 1:
+            await asyncio.sleep(interval)
+
+    raise V0APIError(
+        "v0 finished generating the assistant message, but the chat files "
+        "endpoint still reports that no files are available after "
+        f"{max_attempts} attempts. Last error: {last_error or 'No readable files returned.'}"
+    )
+
+
+async def generate_with_v0(
+    blueprint: dict[str, Any],
+    additional_instructions: str = "",
+) -> dict[str, Any]:
+
+    payload = {
+        "message": _build_user_prompt(
+            blueprint,
+            additional_instructions,
+        ),
+
+        "systemPrompt": _build_system_prompt(
+            blueprint,
+        ),
+
+        "modelId": V0_MODEL_ID,
+
+        "imageGenerations": True,
+
+        "privacy": "private",
+
+        "title": str(
+            blueprint.get("project_name")
+            or "Tribal AI Website"
+        )[:100],
+
+        "metadata": {
+            "source": "tribal-ai-website-builder"
+        },
+    }
+
+    timeout = httpx.Timeout(
+        V0_TIMEOUT,
+        connect=30.0,
+    )
+    async with httpx.AsyncClient(
+        timeout=timeout,
+    ) as client:
+        logger.info(
+            "Starting v0 website generation."
+        )
+
+        created = await _request_json(
+            client,
+            "POST",
+            "/chats/async",
+            payload,
+        )
+
+        # Extract chat ID.
+        chat_id = (
+            created.get("chatId")
+            or created.get("id")
+        )
+
+        # Extract assistant message ID.
+        message_id = (
+            created.get("messageId")
+            or created.get("assistantMessageId")
+        )
+
+        if not isinstance(chat_id, str) or not chat_id:
+            raise V0APIError(
+                "Create Chat response is missing the chat ID. "
+                f"Returned fields: {list(created.keys())}"
+            )
+
+        if not isinstance(message_id, str) or not message_id:
+            raise V0APIError(
+                "Create Chat response is missing the message ID. "
+                f"Returned fields: {list(created.keys())}"
+            )
+
+        logger.info(
+            "Created v0 chat successfully: %s",
+            chat_id,
+        )
+        await _wait_until_files_ready(
+            client,
+            chat_id,
+            message_id,
+        )
+        logger.info(
+            "Retrieving generated files for chat: %s",
+            chat_id,
+        )
+
+        files = await _wait_for_project_files(
+            client,
+            chat_id,
+        )
+    if not files:
+        raise V0APIError(
+            "v0 did not generate any usable project files."
+        )
+
+    logger.info(
+        "v0 successfully generated %s readable files.",
+        len(files),
+    )
+
+    total_characters = sum(
+        len(content)
+        for content in files.values()
+    )
+    return {
+        "files": files,
+
+        "total_characters": total_characters,
+
+        "model": f"v0:{V0_MODEL_ID}",
+
+        "provider": "v0",
+
+        "v0_chat_id": chat_id,
+
+        "v0_message_id": message_id,
+    }

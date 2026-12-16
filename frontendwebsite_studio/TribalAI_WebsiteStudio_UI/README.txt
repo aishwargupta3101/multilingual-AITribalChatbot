@@ -1,0 +1,1 @@
+Tribal AI Website Studio UI prototype. Run npm run dev. This UI currently includes prompt, starter ideas, workspace and sample iframe preview. It is not yet connected to FastAPI/Qwen3, MongoDB saving, secure code execution or deployment. Those require backend integration.

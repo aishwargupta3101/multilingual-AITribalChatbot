@@ -14,6 +14,7 @@ from backend.middleware import (
     TimerMiddleware,
     RequestIDMiddleware
 )
+from backend.project_builder.router import router as website_builder_router
 from backend.routes.presentation_router import router as presentation_router
 from backend.routes.education_router import router as education_router
 from backend.routes.chapter_study_router import router as chapter_study_router
@@ -57,6 +58,10 @@ app.add_middleware(
 app.add_middleware(RequestIDMiddleware)
 app.add_middleware(TimerMiddleware)
 app.add_middleware(LoggingMiddleware)
+app.include_router(
+    website_builder_router,
+    prefix="/api/v1",
+)
 app.include_router(api_router)
 app.include_router(auth_router)
 app.include_router(translation_router)

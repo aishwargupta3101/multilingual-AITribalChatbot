@@ -1,0 +1,10 @@
+var R=require("../../../../../chunks/[turbopack]_runtime.js")("server/app/api/v0-preview/[chatId]/[[...path]]/route.js")
+R.c("server/chunks/node_modules_@vercel_oidc_dist_0fldzqx1i55u1._.js")
+R.c("server/chunks/node_modules_next_dist_00xkrp6t5_d1t._.js")
+R.c("server/chunks/node_modules_jose_dist_node_cjs_0-rrt0besk6e9._.js")
+R.c("server/chunks/node_modules_@vercel_cli-config_dist_index_0_ysb4rv0bbck.js")
+R.c("server/chunks/node_modules_0nswlpq56w0j2._.js")
+R.c("server/chunks/[root-of-the-server]__1h5pb2h4-ayh9._.js")
+R.c("server/chunks/1oeh_server_app_api_v0-preview_[chatId]_[[___path]]_route_actions_0tigd8h43c8b_.js")
+R.m("[project]/node_modules/next/dist/esm/build/templates/app-route.js { INNER_APP_ROUTE => \"[project]/app/api/v0-preview/[chatId]/[[...path]]/route.ts [app-route] (ecmascript)\" } [app-route] (ecmascript)")
+module.exports=R.m("[project]/node_modules/next/dist/esm/build/templates/app-route.js { INNER_APP_ROUTE => \"[project]/app/api/v0-preview/[chatId]/[[...path]]/route.ts [app-route] (ecmascript)\" } [app-route] (ecmascript)").exports

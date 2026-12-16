@@ -20,6 +20,7 @@ api_router.include_router(chat_router)
 api_router.include_router(speech_router)
 api_router.include_router(translation_router)
 api_router.include_router(tts_router)
+
 api_router.include_router(
     upload_router,
     tags=["Upload"]

@@ -217,3 +217,7 @@ modal-env/
 
 # Local backup files
 *_backup*.py
+# Large binaries and generated dependencies
+tools/llama.cpp/*.dll
+**/node_modules/
+**/.next/

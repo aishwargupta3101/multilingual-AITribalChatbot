@@ -1,0 +1,79 @@
+{
+  "phase": "9.8.3",
+  "created_at_utc": "2026-12-17T05:57:19.489365+00:00",
+  "note": "WORKING means non-empty output only; translation quality requires human review.",
+  "results": [
+    {
+      "provider": "runpod_indictrans2",
+      "source_language": "english",
+      "target_language": "hindi",
+      "status": "WORKING",
+      "latency_ms": 30464.37,
+      "output_chars": 25,
+      "detail": "NON_EMPTY_OUTPUT_ONLY_QUALITY_NOT_VERIFIED"
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "source_language": "hindi",
+      "target_language": "english",
+      "status": "WORKING",
+      "latency_ms": 18754.55,
+      "output_chars": 32,
+      "detail": "NON_EMPTY_OUTPUT_ONLY_QUALITY_NOT_VERIFIED"
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "source_language": "english",
+      "target_language": "bengali",
+      "status": "WORKING",
+      "latency_ms": 7267.13,
+      "output_chars": 21,
+      "detail": "NON_EMPTY_OUTPUT_ONLY_QUALITY_NOT_VERIFIED"
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "source_language": "english",
+      "target_language": "tamil",
+      "status": "WORKING",
+      "latency_ms": 2657.31,
+      "output_chars": 43,
+      "detail": "NON_EMPTY_OUTPUT_ONLY_QUALITY_NOT_VERIFIED"
+    },
+    {
+      "provider": "local_indictrans2_fallback",
+      "source_language": "english",
+      "target_language": "hindi",
+      "status": "WORKING",
+      "latency_ms": 8015.9,
+      "output_chars": 25,
+      "detail": "NON_EMPTY_OUTPUT_ONLY_QUALITY_NOT_VERIFIED"
+    },
+    {
+      "provider": "local_indictrans2_fallback",
+      "source_language": "hindi",
+      "target_language": "english",
+      "status": "WORKING",
+      "latency_ms": 5752.26,
+      "output_chars": 32,
+      "detail": "NON_EMPTY_OUTPUT_ONLY_QUALITY_NOT_VERIFIED"
+    },
+    {
+      "provider": "local_indictrans2_fallback",
+      "source_language": "english",
+      "target_language": "bengali",
+      "status": "WORKING",
+      "latency_ms": 93.07,
+      "output_chars": 21,
+      "detail": "NON_EMPTY_OUTPUT_ONLY_QUALITY_NOT_VERIFIED"
+    },
+    {
+      "provider": "local_indictrans2_fallback",
+      "source_language": "english",
+      "target_language": "tamil",
+      "status": "WORKING",
+      "latency_ms": 119.58,
+      "output_chars": 43,
+      "detail": "NON_EMPTY_OUTPUT_ONLY_QUALITY_NOT_VERIFIED"
+    }
+  ]
+}

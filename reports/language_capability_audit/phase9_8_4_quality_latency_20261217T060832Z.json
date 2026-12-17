@@ -1,0 +1,447 @@
+{
+  "phase": "9.8.4",
+  "created_at_utc": "2026-12-17T06:08:32.075930+00:00",
+  "metric_note": "Sentence BLEU and chrF-style scores are screening metrics; human review is required.",
+  "results": [
+    {
+      "row": 1,
+      "provider": "runpod_indictrans2",
+      "source_language": "english",
+      "target_language": "hindi",
+      "source_text": "Good morning. How are you today?",
+      "reference_translation": "सुप्रभात। आज आप कैसे हैं?",
+      "status": "WORKING",
+      "success_count": 5,
+      "attempt_count": 5,
+      "latency_median_ms": 2679.07,
+      "latency_min_ms": 2635.73,
+      "latency_max_ms": 2765.65,
+      "bleu_mean": 100.0,
+      "chrf_mean": 100.0,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 2765.65,
+          "output": "सुप्रभात। आज आप कैसे हैं?",
+          "bleu_sentence": 100.0,
+          "chrf_sentence": 100.0
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 2667.59,
+          "output": "सुप्रभात। आज आप कैसे हैं?",
+          "bleu_sentence": 100.0,
+          "chrf_sentence": 100.0
+        },
+        {
+          "repeat": 3,
+          "latency_ms": 2698.64,
+          "output": "सुप्रभात। आज आप कैसे हैं?",
+          "bleu_sentence": 100.0,
+          "chrf_sentence": 100.0
+        },
+        {
+          "repeat": 4,
+          "latency_ms": 2635.73,
+          "output": "सुप्रभात। आज आप कैसे हैं?",
+          "bleu_sentence": 100.0,
+          "chrf_sentence": 100.0
+        },
+        {
+          "repeat": 5,
+          "latency_ms": 2679.07,
+          "output": "सुप्रभात। आज आप कैसे हैं?",
+          "bleu_sentence": 100.0,
+          "chrf_sentence": 100.0
+        }
+      ],
+      "errors": [],
+      "quality_note": "Automatic single-reference metrics are screening signals, not human quality approval."
+    },
+    {
+      "row": 1,
+      "provider": "local_indictrans2",
+      "source_language": "english",
+      "target_language": "hindi",
+      "source_text": "Good morning. How are you today?",
+      "reference_translation": "सुप्रभात। आज आप कैसे हैं?",
+      "status": "WORKING",
+      "success_count": 5,
+      "attempt_count": 5,
+      "latency_median_ms": 0.0,
+      "latency_min_ms": 0.0,
+      "latency_max_ms": 5629.62,
+      "bleu_mean": 100.0,
+      "chrf_mean": 100.0,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 5629.62,
+          "output": "सुप्रभात। आज आप कैसे हैं?",
+          "bleu_sentence": 100.0,
+          "chrf_sentence": 100.0
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 0.01,
+          "output": "सुप्रभात। आज आप कैसे हैं?",
+          "bleu_sentence": 100.0,
+          "chrf_sentence": 100.0
+        },
+        {
+          "repeat": 3,
+          "latency_ms": 0.0,
+          "output": "सुप्रभात। आज आप कैसे हैं?",
+          "bleu_sentence": 100.0,
+          "chrf_sentence": 100.0
+        },
+        {
+          "repeat": 4,
+          "latency_ms": 0.0,
+          "output": "सुप्रभात। आज आप कैसे हैं?",
+          "bleu_sentence": 100.0,
+          "chrf_sentence": 100.0
+        },
+        {
+          "repeat": 5,
+          "latency_ms": 0.0,
+          "output": "सुप्रभात। आज आप कैसे हैं?",
+          "bleu_sentence": 100.0,
+          "chrf_sentence": 100.0
+        }
+      ],
+      "errors": [],
+      "quality_note": "Automatic single-reference metrics are screening signals, not human quality approval."
+    },
+    {
+      "row": 2,
+      "provider": "runpod_indictrans2",
+      "source_language": "hindi",
+      "target_language": "english",
+      "source_text": "सुप्रभात। आज आप कैसे हैं?",
+      "reference_translation": "Good morning. How are you today?",
+      "status": "WORKING",
+      "success_count": 5,
+      "attempt_count": 5,
+      "latency_median_ms": 2647.91,
+      "latency_min_ms": 2628.58,
+      "latency_max_ms": 2700.26,
+      "bleu_mean": 100.0,
+      "chrf_mean": 100.0,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 2628.58,
+          "output": "Good morning. How are you today?",
+          "bleu_sentence": 100.0,
+          "chrf_sentence": 100.0
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 2700.26,
+          "output": "Good morning. How are you today?",
+          "bleu_sentence": 100.0,
+          "chrf_sentence": 100.0
+        },
+        {
+          "repeat": 3,
+          "latency_ms": 2689.88,
+          "output": "Good morning. How are you today?",
+          "bleu_sentence": 100.0,
+          "chrf_sentence": 100.0
+        },
+        {
+          "repeat": 4,
+          "latency_ms": 2647.91,
+          "output": "Good morning. How are you today?",
+          "bleu_sentence": 100.0,
+          "chrf_sentence": 100.0
+        },
+        {
+          "repeat": 5,
+          "latency_ms": 2641.86,
+          "output": "Good morning. How are you today?",
+          "bleu_sentence": 100.0,
+          "chrf_sentence": 100.0
+        }
+      ],
+      "errors": [],
+      "quality_note": "Automatic single-reference metrics are screening signals, not human quality approval."
+    },
+    {
+      "row": 2,
+      "provider": "local_indictrans2",
+      "source_language": "hindi",
+      "target_language": "english",
+      "source_text": "सुप्रभात। आज आप कैसे हैं?",
+      "reference_translation": "Good morning. How are you today?",
+      "status": "WORKING",
+      "success_count": 5,
+      "attempt_count": 5,
+      "latency_median_ms": 0.0,
+      "latency_min_ms": 0.0,
+      "latency_max_ms": 3726.39,
+      "bleu_mean": 100.0,
+      "chrf_mean": 100.0,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 3726.39,
+          "output": "Good morning. How are you today?",
+          "bleu_sentence": 100.0,
+          "chrf_sentence": 100.0
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 0.01,
+          "output": "Good morning. How are you today?",
+          "bleu_sentence": 100.0,
+          "chrf_sentence": 100.0
+        },
+        {
+          "repeat": 3,
+          "latency_ms": 0.0,
+          "output": "Good morning. How are you today?",
+          "bleu_sentence": 100.0,
+          "chrf_sentence": 100.0
+        },
+        {
+          "repeat": 4,
+          "latency_ms": 0.0,
+          "output": "Good morning. How are you today?",
+          "bleu_sentence": 100.0,
+          "chrf_sentence": 100.0
+        },
+        {
+          "repeat": 5,
+          "latency_ms": 0.0,
+          "output": "Good morning. How are you today?",
+          "bleu_sentence": 100.0,
+          "chrf_sentence": 100.0
+        }
+      ],
+      "errors": [],
+      "quality_note": "Automatic single-reference metrics are screening signals, not human quality approval."
+    },
+    {
+      "row": 3,
+      "provider": "runpod_indictrans2",
+      "source_language": "english",
+      "target_language": "bengali",
+      "source_text": "Good morning. How are you today?",
+      "reference_translation": "সুপ্রভাত। আজ আপনি কেমন আছেন?",
+      "status": "WORKING",
+      "success_count": 5,
+      "attempt_count": 5,
+      "latency_median_ms": 2662.46,
+      "latency_min_ms": 2643.28,
+      "latency_max_ms": 2682.1,
+      "bleu_mean": 24.58,
+      "chrf_mean": 32.08,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 2643.28,
+          "output": "শুভ সকাল, আজ কেমন আছ?",
+          "bleu_sentence": 24.58,
+          "chrf_sentence": 32.08
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 2682.1,
+          "output": "শুভ সকাল, আজ কেমন আছ?",
+          "bleu_sentence": 24.58,
+          "chrf_sentence": 32.08
+        },
+        {
+          "repeat": 3,
+          "latency_ms": 2662.46,
+          "output": "শুভ সকাল, আজ কেমন আছ?",
+          "bleu_sentence": 24.58,
+          "chrf_sentence": 32.08
+        },
+        {
+          "repeat": 4,
+          "latency_ms": 2658.59,
+          "output": "শুভ সকাল, আজ কেমন আছ?",
+          "bleu_sentence": 24.58,
+          "chrf_sentence": 32.08
+        },
+        {
+          "repeat": 5,
+          "latency_ms": 2666.47,
+          "output": "শুভ সকাল, আজ কেমন আছ?",
+          "bleu_sentence": 24.58,
+          "chrf_sentence": 32.08
+        }
+      ],
+      "errors": [],
+      "quality_note": "Automatic single-reference metrics are screening signals, not human quality approval."
+    },
+    {
+      "row": 3,
+      "provider": "local_indictrans2",
+      "source_language": "english",
+      "target_language": "bengali",
+      "source_text": "Good morning. How are you today?",
+      "reference_translation": "সুপ্রভাত। আজ আপনি কেমন আছেন?",
+      "status": "WORKING",
+      "success_count": 5,
+      "attempt_count": 5,
+      "latency_median_ms": 0.0,
+      "latency_min_ms": 0.0,
+      "latency_max_ms": 161.98,
+      "bleu_mean": 24.58,
+      "chrf_mean": 32.08,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 161.98,
+          "output": "শুভ সকাল, আজ কেমন আছ?",
+          "bleu_sentence": 24.58,
+          "chrf_sentence": 32.08
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 0.0,
+          "output": "শুভ সকাল, আজ কেমন আছ?",
+          "bleu_sentence": 24.58,
+          "chrf_sentence": 32.08
+        },
+        {
+          "repeat": 3,
+          "latency_ms": 0.0,
+          "output": "শুভ সকাল, আজ কেমন আছ?",
+          "bleu_sentence": 24.58,
+          "chrf_sentence": 32.08
+        },
+        {
+          "repeat": 4,
+          "latency_ms": 0.0,
+          "output": "শুভ সকাল, আজ কেমন আছ?",
+          "bleu_sentence": 24.58,
+          "chrf_sentence": 32.08
+        },
+        {
+          "repeat": 5,
+          "latency_ms": 0.0,
+          "output": "শুভ সকাল, আজ কেমন আছ?",
+          "bleu_sentence": 24.58,
+          "chrf_sentence": 32.08
+        }
+      ],
+      "errors": [],
+      "quality_note": "Automatic single-reference metrics are screening signals, not human quality approval."
+    },
+    {
+      "row": 4,
+      "provider": "runpod_indictrans2",
+      "source_language": "english",
+      "target_language": "tamil",
+      "source_text": "Good morning. How are you today?",
+      "reference_translation": "காலை வணக்கம். இன்று நீங்கள் எப்படி இருக்கிறீர்கள்?",
+      "status": "WORKING",
+      "success_count": 5,
+      "attempt_count": 5,
+      "latency_median_ms": 2663.16,
+      "latency_min_ms": 2648.59,
+      "latency_max_ms": 2718.16,
+      "bleu_mean": 50.88,
+      "chrf_mean": 61.13,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 2663.16,
+          "output": "குட் மார்னிங். இன்று எப்படி இருக்கிறீர்கள்?",
+          "bleu_sentence": 50.88,
+          "chrf_sentence": 61.13
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 2648.59,
+          "output": "குட் மார்னிங். இன்று எப்படி இருக்கிறீர்கள்?",
+          "bleu_sentence": 50.88,
+          "chrf_sentence": 61.13
+        },
+        {
+          "repeat": 3,
+          "latency_ms": 2718.16,
+          "output": "குட் மார்னிங். இன்று எப்படி இருக்கிறீர்கள்?",
+          "bleu_sentence": 50.88,
+          "chrf_sentence": 61.13
+        },
+        {
+          "repeat": 4,
+          "latency_ms": 2651.64,
+          "output": "குட் மார்னிங். இன்று எப்படி இருக்கிறீர்கள்?",
+          "bleu_sentence": 50.88,
+          "chrf_sentence": 61.13
+        },
+        {
+          "repeat": 5,
+          "latency_ms": 2702.62,
+          "output": "குட் மார்னிங். இன்று எப்படி இருக்கிறீர்கள்?",
+          "bleu_sentence": 50.88,
+          "chrf_sentence": 61.13
+        }
+      ],
+      "errors": [],
+      "quality_note": "Automatic single-reference metrics are screening signals, not human quality approval."
+    },
+    {
+      "row": 4,
+      "provider": "local_indictrans2",
+      "source_language": "english",
+      "target_language": "tamil",
+      "source_text": "Good morning. How are you today?",
+      "reference_translation": "காலை வணக்கம். இன்று நீங்கள் எப்படி இருக்கிறீர்கள்?",
+      "status": "WORKING",
+      "success_count": 5,
+      "attempt_count": 5,
+      "latency_median_ms": 0.0,
+      "latency_min_ms": 0.0,
+      "latency_max_ms": 232.95,
+      "bleu_mean": 50.88,
+      "chrf_mean": 61.13,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 232.95,
+          "output": "குட் மார்னிங். இன்று எப்படி இருக்கிறீர்கள்?",
+          "bleu_sentence": 50.88,
+          "chrf_sentence": 61.13
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 0.01,
+          "output": "குட் மார்னிங். இன்று எப்படி இருக்கிறீர்கள்?",
+          "bleu_sentence": 50.88,
+          "chrf_sentence": 61.13
+        },
+        {
+          "repeat": 3,
+          "latency_ms": 0.0,
+          "output": "குட் மார்னிங். இன்று எப்படி இருக்கிறீர்கள்?",
+          "bleu_sentence": 50.88,
+          "chrf_sentence": 61.13
+        },
+        {
+          "repeat": 4,
+          "latency_ms": 0.0,
+          "output": "குட் மார்னிங். இன்று எப்படி இருக்கிறீர்கள்?",
+          "bleu_sentence": 50.88,
+          "chrf_sentence": 61.13
+        },
+        {
+          "repeat": 5,
+          "latency_ms": 0.0,
+          "output": "குட் மார்னிங். இன்று எப்படி இருக்கிறீர்கள்?",
+          "bleu_sentence": 50.88,
+          "chrf_sentence": 61.13
+        }
+      ],
+      "errors": [],
+      "quality_note": "Automatic single-reference metrics are screening signals, not human quality approval."
+    }
+  ]
+}

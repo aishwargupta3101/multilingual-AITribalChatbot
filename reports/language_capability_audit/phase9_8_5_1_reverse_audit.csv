@@ -1,0 +1,101 @@
+﻿provider,language,language_name,source_language,target_language,forward_repeat,status,latency_ms,error_type,input_text,output
+local_indictrans2,hindi,Hindi,hindi,english,1,WORKING,3968.77,,सुप्रभात। आज आप कैसे हैं?,Good morning. How are you today?
+local_indictrans2,hindi,Hindi,hindi,english,2,WORKING,0.01,,सुप्रभात। आज आप कैसे हैं?,Good morning. How are you today?
+runpod_indictrans2,hindi,Hindi,hindi,english,1,WORKING,61872.64,,सुप्रभात। आज आप कैसे हैं?,Good morning. How are you today?
+runpod_indictrans2,hindi,Hindi,hindi,english,2,WORKING,2667.78,,सुप्रभात। आज आप कैसे हैं?,Good morning. How are you today?
+local_indictrans2,manipuri,Manipuri (Bengali Script),manipuri,english,1,WORKING,254.65,,"গুদ মর্নিং, মতৌ করম্না ঙসি ফাওবগে?","Good morning, how is it going today?"
+local_indictrans2,manipuri,Manipuri (Bengali Script),manipuri,english,2,WORKING,0.01,,"গুদ মর্নিং, মতৌ করম্না ঙসি ফাওবগে?","Good morning, how is it going today?"
+runpod_indictrans2,manipuri,Manipuri (Bengali Script),manipuri,english,1,WORKING,2671.1,,"গুদ মর্নিং, মতৌ করম্না লৈরিবনো?","Good morning, how are you?"
+runpod_indictrans2,manipuri,Manipuri (Bengali Script),manipuri,english,2,WORKING,2677.62,,"গুদ মর্নিং, মতৌ করম্না লৈরিবনো?","Good morning, how are you?"
+local_indictrans2,manipuri_mtei,Manipuri (Meitei Mayek),manipuri_mtei,english,1,WORKING,226.27,,ꯒꯨꯗ ꯃꯣꯔꯅꯤꯡ ꯫ ꯉꯁꯤ ꯀꯔꯝ ꯇꯧꯒꯦ?,good morning. how are you today?
+local_indictrans2,manipuri_mtei,Manipuri (Meitei Mayek),manipuri_mtei,english,2,WORKING,0.01,,ꯒꯨꯗ ꯃꯣꯔꯅꯤꯡ ꯫ ꯉꯁꯤ ꯀꯔꯝ ꯇꯧꯒꯦ?,good morning. how are you today?
+runpod_indictrans2,manipuri_mtei,Manipuri (Meitei Mayek),manipuri_mtei,english,1,WORKING,2660.43,,ꯒꯨꯗ ꯃꯣꯔꯅꯤꯡ ꯫ ꯉꯁꯤ ꯀꯔꯝ ꯇꯧꯔꯦ?,Good morning. How are you today?
+runpod_indictrans2,manipuri_mtei,Manipuri (Meitei Mayek),manipuri_mtei,english,2,WORKING,2691.8,,ꯒꯨꯗ ꯃꯣꯔꯅꯤꯡ ꯫ ꯉꯁꯤ ꯀꯔꯝ ꯇꯧꯔꯦ?,Good morning. How are you today?
+local_indictrans2,assamese,Assamese,assamese,english,1,WORKING,90.86,,শুভ প্রভাত। আজি কেনে আছ?,Good morning. How are you today?
+local_indictrans2,assamese,Assamese,assamese,english,2,WORKING,0.01,,শুভ প্রভাত। আজি কেনে আছ?,Good morning. How are you today?
+runpod_indictrans2,assamese,Assamese,assamese,english,1,WORKING,2681.18,,শুভ প্রভাত। আজি কেনে আছ?,Good morning. How are you today?
+runpod_indictrans2,assamese,Assamese,assamese,english,2,WORKING,2738.18,,শুভ প্রভাত। আজি কেনে আছ?,Good morning. How are you today?
+local_indictrans2,bengali,Bengali,bengali,english,1,WORKING,156.53,,"শুভ সকাল, আজ কেমন আছ?","Good morning, how are you today?"
+local_indictrans2,bengali,Bengali,bengali,english,2,WORKING,0.01,,"শুভ সকাল, আজ কেমন আছ?","Good morning, how are you today?"
+runpod_indictrans2,bengali,Bengali,bengali,english,1,WORKING,2664.95,,"শুভ সকাল, আজ কেমন আছ?","Good morning, how are you today?"
+runpod_indictrans2,bengali,Bengali,bengali,english,2,WORKING,2662.56,,"শুভ সকাল, আজ কেমন আছ?","Good morning, how are you today?"
+local_indictrans2,bodo,Bodo,bodo,english,1,WORKING,254.23,,"गुड मर्निं, दिनै नों बोरै?",good morning how are you today
+local_indictrans2,bodo,Bodo,bodo,english,2,WORKING,0.01,,"गुड मर्निं, दिनै नों बोरै?",good morning how are you today
+runpod_indictrans2,bodo,Bodo,bodo,english,1,WORKING,2682.77,,"गुड मर्निं, दिनै नों बोरै?",good morning how are you today
+runpod_indictrans2,bodo,Bodo,bodo,english,2,WORKING,2735.93,,"गुड मर्निं, दिनै नों बोरै?",good morning how are you today
+local_indictrans2,dogri,Dogri,dogri,english,1,WORKING,199.19,,गुड मर्निंग। अज्ज तुस कि'यां ओ?,good morning. how are you today
+local_indictrans2,dogri,Dogri,dogri,english,2,WORKING,0.0,,गुड मर्निंग। अज्ज तुस कि'यां ओ?,good morning. how are you today
+runpod_indictrans2,dogri,Dogri,dogri,english,1,WORKING,2698.01,,गुड मर्निंग। अज्ज तुस कि'यां ओ?,good morning. how are you today
+runpod_indictrans2,dogri,Dogri,dogri,english,2,WORKING,2652.88,,गुड मर्निंग। अज्ज तुस कि'यां ओ?,good morning. how are you today
+local_indictrans2,gujarati,Gujarati,gujarati,english,1,WORKING,110.87,,શુભ સવાર. આજે તમે કેવા છો?,Good morning. How are you today?
+local_indictrans2,gujarati,Gujarati,gujarati,english,2,WORKING,0.01,,શુભ સવાર. આજે તમે કેવા છો?,Good morning. How are you today?
+runpod_indictrans2,gujarati,Gujarati,gujarati,english,1,WORKING,2679.6,,શુભ સવાર. આજે તમે કેવા છો?,Good morning. How are you today?
+runpod_indictrans2,gujarati,Gujarati,gujarati,english,2,WORKING,2669.8,,શુભ સવાર. આજે તમે કેવા છો?,Good morning. How are you today?
+local_indictrans2,kannada,Kannada,kannada,english,1,WORKING,197.67,,ಶುಭೋದಯ. ಇಂದು ಹೇಗಿದ್ದೀರಿ?,"Good morning, how are you today?"
+local_indictrans2,kannada,Kannada,kannada,english,2,WORKING,0.02,,ಶುಭೋದಯ. ಇಂದು ಹೇಗಿದ್ದೀರಿ?,"Good morning, how are you today?"
+runpod_indictrans2,kannada,Kannada,kannada,english,1,WORKING,2685.72,,ಶುಭೋದಯ. ಇಂದು ಹೇಗಿದ್ದೀರಿ?,"Good morning, how are you today?"
+runpod_indictrans2,kannada,Kannada,kannada,english,2,WORKING,2765.34,,ಶುಭೋದಯ. ಇಂದು ಹೇಗಿದ್ದೀರಿ?,"Good morning, how are you today?"
+local_indictrans2,kashmiri,Kashmiri,kashmiri,english,1,WORKING,306.69,,گڈ مارننگ۔ از کیتھ چھ توہہ؟,good morning how are you today
+local_indictrans2,kashmiri,Kashmiri,kashmiri,english,2,WORKING,0.01,,گڈ مارننگ۔ از کیتھ چھ توہہ؟,good morning how are you today
+runpod_indictrans2,kashmiri,Kashmiri,kashmiri,english,1,WORKING,3650.75,,گڈ مارننگ۔ از کیتھ چھ توہہ؟,good morning how are you today
+runpod_indictrans2,kashmiri,Kashmiri,kashmiri,english,2,WORKING,2686.2,,گڈ مارننگ۔ از کیتھ چھ توہہ؟,good morning how are you today
+local_indictrans2,konkani,Konkani,konkani,english,1,WORKING,269.17,,सुप्रभात. आयज तूं कसो आसा?,good morning. how are you today?
+local_indictrans2,konkani,Konkani,konkani,english,2,WORKING,0.01,,सुप्रभात. आयज तूं कसो आसा?,good morning. how are you today?
+runpod_indictrans2,konkani,Konkani,konkani,english,1,WORKING,2659.54,,सुप्रभात. आयज तूं कसो आसा?,good morning. how are you today?
+runpod_indictrans2,konkani,Konkani,konkani,english,2,WORKING,2713.73,,सुप्रभात. आयज तूं कसो आसा?,good morning. how are you today?
+local_indictrans2,maithili,Maithili,maithili,english,1,WORKING,100.5,,सुप्रभात। आइ केहु छी?,good morning. where are you today?
+local_indictrans2,maithili,Maithili,maithili,english,2,WORKING,0.01,,सुप्रभात। आइ केहु छी?,good morning. where are you today?
+runpod_indictrans2,maithili,Maithili,maithili,english,1,WORKING,2772.7,,सुप्रभात। आइ केहु छी?,good morning. where are you today?
+runpod_indictrans2,maithili,Maithili,maithili,english,2,WORKING,2657.12,,सुप्रभात। आइ केहु छी?,good morning. where are you today?
+local_indictrans2,malayalam,Malayalam,malayalam,english,1,WORKING,130.6,,സുപ്രഭാതം. ഇന്ന് നിങ്ങൾക്ക് എങ്ങനെയുണ്ട്?,"Good morning, how are you today?"
+local_indictrans2,malayalam,Malayalam,malayalam,english,2,WORKING,0.01,,സുപ്രഭാതം. ഇന്ന് നിങ്ങൾക്ക് എങ്ങനെയുണ്ട്?,"Good morning, how are you today?"
+runpod_indictrans2,malayalam,Malayalam,malayalam,english,1,WORKING,2661.36,,സുപ്രഭാതം. ഇന്ന് നിങ്ങൾക്ക് എങ്ങനെയുണ്ട്?,"Good morning, how are you today?"
+runpod_indictrans2,malayalam,Malayalam,malayalam,english,2,WORKING,2699.97,,സുപ്രഭാതം. ഇന്ന് നിങ്ങൾക്ക് എങ്ങനെയുണ്ട്?,"Good morning, how are you today?"
+local_indictrans2,marathi,Marathi,marathi,english,1,WORKING,229.78,,सुप्रभात. आज कसे आहात?,"Good morning, how are you today?"
+local_indictrans2,marathi,Marathi,marathi,english,2,WORKING,0.01,,सुप्रभात. आज कसे आहात?,"Good morning, how are you today?"
+runpod_indictrans2,marathi,Marathi,marathi,english,1,WORKING,2658.2,,सुप्रभात. आज कसे आहात?,"Good morning, how are you today?"
+runpod_indictrans2,marathi,Marathi,marathi,english,2,WORKING,2678.01,,सुप्रभात. आज कसे आहात?,"Good morning, how are you today?"
+local_indictrans2,nepali,Nepali,nepali,english,1,WORKING,255.26,,"शुभ प्रभात, आज कस्तो हुनुहुन्छ?","Good morning, how are you today?"
+local_indictrans2,nepali,Nepali,nepali,english,2,WORKING,0.01,,"शुभ प्रभात, आज कस्तो हुनुहुन्छ?","Good morning, how are you today?"
+runpod_indictrans2,nepali,Nepali,nepali,english,1,WORKING,2649.03,,"शुभ प्रभात, आज कस्तो हुनुहुन्छ?","Good morning, how are you today?"
+runpod_indictrans2,nepali,Nepali,nepali,english,2,WORKING,2767.14,,"शुभ प्रभात, आज कस्तो हुनुहुन्छ?","Good morning, how are you today?"
+local_indictrans2,odia,Odia,odia,english,1,WORKING,120.58,,"ଶୁଭ ସକାଳ, ଆଜି କେମିତି ଅଛ?","Good morning, how are you today?"
+local_indictrans2,odia,Odia,odia,english,2,WORKING,0.01,,"ଶୁଭ ସକାଳ, ଆଜି କେମିତି ଅଛ?","Good morning, how are you today?"
+runpod_indictrans2,odia,Odia,odia,english,1,WORKING,2728.26,,"ଶୁଭ ସକାଳ, ଆଜି କେମିତି ଅଛ?","Good morning, how are you today?"
+runpod_indictrans2,odia,Odia,odia,english,2,WORKING,2926.97,,"ଶୁଭ ସକାଳ, ଆଜି କେମିତି ଅଛ?","Good morning, how are you today?"
+local_indictrans2,punjabi,Punjabi,punjabi,english,1,WORKING,217.92,,"ਸ਼ੁਭ ਸਵੇਰ, ਅੱਜ ਤੁਸੀਂ ਕਿਵੇਂ ਹੋ?","Good morning, how are you today?"
+local_indictrans2,punjabi,Punjabi,punjabi,english,2,WORKING,0.01,,"ਸ਼ੁਭ ਸਵੇਰ, ਅੱਜ ਤੁਸੀਂ ਕਿਵੇਂ ਹੋ?","Good morning, how are you today?"
+runpod_indictrans2,punjabi,Punjabi,punjabi,english,1,WORKING,2659.52,,"ਸ਼ੁਭ ਸਵੇਰ, ਅੱਜ ਤੁਸੀਂ ਕਿਵੇਂ ਹੋ?","Good morning, how are you today?"
+runpod_indictrans2,punjabi,Punjabi,punjabi,english,2,WORKING,2662.29,,"ਸ਼ੁਭ ਸਵੇਰ, ਅੱਜ ਤੁਸੀਂ ਕਿਵੇਂ ਹੋ?","Good morning, how are you today?"
+local_indictrans2,sanskrit,Sanskrit,sanskrit,english,1,WORKING,110.81,,सुप्रभातम्। अद्य कथं भवसि?,good morning. how are you today?
+local_indictrans2,sanskrit,Sanskrit,sanskrit,english,2,WORKING,0.0,,सुप्रभातम्। अद्य कथं भवसि?,good morning. how are you today?
+runpod_indictrans2,sanskrit,Sanskrit,sanskrit,english,1,WORKING,2676.84,,सुप्रभातम्। अद्य कथं भवसि?,good morning. how are you today?
+runpod_indictrans2,sanskrit,Sanskrit,sanskrit,english,2,WORKING,2666.59,,सुप्रभातम्। अद्य कथं भवसि?,good morning. how are you today?
+local_indictrans2,sindhi,Sindhi,sindhi,english,1,WORKING,235.09,,صبح جو سلام۔ اڄ ڪیئن آہیو؟,good morning. how are you today?
+local_indictrans2,sindhi,Sindhi,sindhi,english,2,WORKING,0.01,,صبح جو سلام۔ اڄ ڪیئن آہیو؟,good morning. how are you today?
+runpod_indictrans2,sindhi,Sindhi,sindhi,english,1,WORKING,2651.29,,صبح جو سلام۔ اڄ ڪیئن آہیو؟,good morning. how are you today?
+runpod_indictrans2,sindhi,Sindhi,sindhi,english,2,WORKING,2684.38,,صبح جو سلام۔ اڄ ڪیئن آہیو؟,good morning. how are you today?
+local_indictrans2,tamil,Tamil,tamil,english,1,WORKING,243.6,,குட் மார்னிங். இன்று எப்படி இருக்கிறீர்கள்?,"Good morning, how are you today?"
+local_indictrans2,tamil,Tamil,tamil,english,2,WORKING,0.01,,குட் மார்னிங். இன்று எப்படி இருக்கிறீர்கள்?,"Good morning, how are you today?"
+runpod_indictrans2,tamil,Tamil,tamil,english,1,WORKING,2647.26,,குட் மார்னிங். இன்று எப்படி இருக்கிறீர்கள்?,"Good morning, how are you today?"
+runpod_indictrans2,tamil,Tamil,tamil,english,2,WORKING,2703.12,,குட் மார்னிங். இன்று எப்படி இருக்கிறீர்கள்?,"Good morning, how are you today?"
+local_indictrans2,telugu,Telugu,telugu,english,1,WORKING,249.25,,శుభోదయం. ఈ రోజు ఎలా ఉన్నారు?,"Good morning, how are you today?"
+local_indictrans2,telugu,Telugu,telugu,english,2,WORKING,0.01,,శుభోదయం. ఈ రోజు ఎలా ఉన్నారు?,"Good morning, how are you today?"
+runpod_indictrans2,telugu,Telugu,telugu,english,1,WORKING,2648.89,,శుభోదయం. ఈ రోజు ఎలా ఉన్నారు?,"Good morning, how are you today?"
+runpod_indictrans2,telugu,Telugu,telugu,english,2,WORKING,2692.01,,శుభోదయం. ఈ రోజు ఎలా ఉన్నారు?,"Good morning, how are you today?"
+local_indictrans2,urdu,Urdu,urdu,english,1,WORKING,89.13,,گڈ مارننگ۔ آج آپ کیسے ہیں؟,"Good morning, how are you today?"
+local_indictrans2,urdu,Urdu,urdu,english,2,WORKING,0.0,,گڈ مارننگ۔ آج آپ کیسے ہیں؟,"Good morning, how are you today?"
+runpod_indictrans2,urdu,Urdu,urdu,english,1,WORKING,2754.45,,گڈ مارننگ۔ آج آپ کیسے ہیں؟,"Good morning, how are you today?"
+runpod_indictrans2,urdu,Urdu,urdu,english,2,WORKING,2677.43,,گڈ مارننگ۔ آج آپ کیسے ہیں؟,"Good morning, how are you today?"
+local_indictrans2,santali,Santali,santali,english,1,WORKING,143.59,,"ᱜᱩᱨᱩᱢᱟᱹᱧ, ᱟᱢ ᱱᱤᱛ ᱪᱮᱫ ᱞᱮᱠᱟ ᱠᱟᱱᱟ?","Hi, how are you doing now?"
+local_indictrans2,santali,Santali,santali,english,2,WORKING,0.01,,"ᱜᱩᱨᱩᱢᱟᱹᱧ, ᱟᱢ ᱱᱤᱛ ᱪᱮᱫ ᱞᱮᱠᱟ ᱠᱟᱱᱟ?","Hi, how are you doing now?"
+runpod_indictrans2,santali,Santali,santali,english,1,WORKING,2651.95,,"ᱜᱩᱨᱩᱢᱟᱹᱧ, ᱟᱢ ᱱᱤᱛ ᱪᱮᱫ ᱞᱮᱠᱟ ᱠᱟᱱᱟ?","Hi, how are you doing now?"
+runpod_indictrans2,santali,Santali,santali,english,2,WORKING,2691.7,,"ᱜᱩᱨᱩᱢᱟᱹᱧ, ᱟᱢ ᱱᱤᱛ ᱪᱮᱫ ᱞᱮᱠᱟ ᱠᱟᱱᱟ?","Hi, how are you doing now?"
+local_indictrans2,kashmiri_deva,Kashmiri (Devanagari),kashmiri_deva,english,1,WORKING,249.62,,"सुप्रभात, आज कल क्या कर रहे हो?","Good morning, what are you doing today?"
+local_indictrans2,kashmiri_deva,Kashmiri (Devanagari),kashmiri_deva,english,2,WORKING,0.01,,"सुप्रभात, आज कल क्या कर रहे हो?","Good morning, what are you doing today?"
+runpod_indictrans2,kashmiri_deva,Kashmiri (Devanagari),kashmiri_deva,english,1,WORKING,2668.48,,"सुप्रभात, आज कल क्या कर रहे हो?","Good morning, what are you doing today?"
+runpod_indictrans2,kashmiri_deva,Kashmiri (Devanagari),kashmiri_deva,english,2,WORKING,2734.82,,"सुप्रभात, आज कल क्या कर रहे हो?","Good morning, what are you doing today?"
+local_indictrans2,sindhi_deva,Sindhi (Devanagari),sindhi_deva,english,1,WORKING,188.55,,सुप्रभात। अज॒ कीअं आहियो?,good morning. how are you today
+local_indictrans2,sindhi_deva,Sindhi (Devanagari),sindhi_deva,english,2,WORKING,0.01,,सुप्रभात। अज॒ कीअं आहियो?,good morning. how are you today
+runpod_indictrans2,sindhi_deva,Sindhi (Devanagari),sindhi_deva,english,1,WORKING,2665.58,,सुप्रभात। अज॒ कीअं आहियो?,good morning. how are you today
+runpod_indictrans2,sindhi_deva,Sindhi (Devanagari),sindhi_deva,english,2,WORKING,2706.88,,सुप्रभात। अज॒ कीअं आहियो?,good morning. how are you today

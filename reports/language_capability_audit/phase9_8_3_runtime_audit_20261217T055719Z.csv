@@ -1,0 +1,9 @@
+﻿provider,source_language,target_language,status,latency_ms,output_chars,detail
+runpod_indictrans2,english,hindi,WORKING,30464.37,25,NON_EMPTY_OUTPUT_ONLY_QUALITY_NOT_VERIFIED
+runpod_indictrans2,hindi,english,WORKING,18754.55,32,NON_EMPTY_OUTPUT_ONLY_QUALITY_NOT_VERIFIED
+runpod_indictrans2,english,bengali,WORKING,7267.13,21,NON_EMPTY_OUTPUT_ONLY_QUALITY_NOT_VERIFIED
+runpod_indictrans2,english,tamil,WORKING,2657.31,43,NON_EMPTY_OUTPUT_ONLY_QUALITY_NOT_VERIFIED
+local_indictrans2_fallback,english,hindi,WORKING,8015.9,25,NON_EMPTY_OUTPUT_ONLY_QUALITY_NOT_VERIFIED
+local_indictrans2_fallback,hindi,english,WORKING,5752.26,32,NON_EMPTY_OUTPUT_ONLY_QUALITY_NOT_VERIFIED
+local_indictrans2_fallback,english,bengali,WORKING,93.07,21,NON_EMPTY_OUTPUT_ONLY_QUALITY_NOT_VERIFIED
+local_indictrans2_fallback,english,tamil,WORKING,119.58,43,NON_EMPTY_OUTPUT_ONLY_QUALITY_NOT_VERIFIED

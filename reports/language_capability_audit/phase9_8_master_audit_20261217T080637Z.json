@@ -1,0 +1,3554 @@
+{
+  "phase": "9.8 master audit",
+  "created_at_utc": "2026-12-17T08:06:37.988353+00:00",
+  "inventory": [
+    {
+      "language": "hindi",
+      "name": "Hindi",
+      "indictrans_code_present": true
+    },
+    {
+      "language": "manipuri",
+      "name": "Manipuri (Bengali Script)",
+      "indictrans_code_present": true
+    },
+    {
+      "language": "manipuri_mtei",
+      "name": "Manipuri (Meitei Mayek)",
+      "indictrans_code_present": true
+    },
+    {
+      "language": "assamese",
+      "name": "Assamese",
+      "indictrans_code_present": true
+    },
+    {
+      "language": "bengali",
+      "name": "Bengali",
+      "indictrans_code_present": true
+    },
+    {
+      "language": "bodo",
+      "name": "Bodo",
+      "indictrans_code_present": true
+    },
+    {
+      "language": "dogri",
+      "name": "Dogri",
+      "indictrans_code_present": true
+    },
+    {
+      "language": "gujarati",
+      "name": "Gujarati",
+      "indictrans_code_present": true
+    },
+    {
+      "language": "kannada",
+      "name": "Kannada",
+      "indictrans_code_present": true
+    },
+    {
+      "language": "kashmiri",
+      "name": "Kashmiri",
+      "indictrans_code_present": true
+    },
+    {
+      "language": "konkani",
+      "name": "Konkani",
+      "indictrans_code_present": true
+    },
+    {
+      "language": "maithili",
+      "name": "Maithili",
+      "indictrans_code_present": true
+    },
+    {
+      "language": "malayalam",
+      "name": "Malayalam",
+      "indictrans_code_present": true
+    },
+    {
+      "language": "marathi",
+      "name": "Marathi",
+      "indictrans_code_present": true
+    },
+    {
+      "language": "nepali",
+      "name": "Nepali",
+      "indictrans_code_present": true
+    },
+    {
+      "language": "odia",
+      "name": "Odia",
+      "indictrans_code_present": true
+    },
+    {
+      "language": "punjabi",
+      "name": "Punjabi",
+      "indictrans_code_present": true
+    },
+    {
+      "language": "sanskrit",
+      "name": "Sanskrit",
+      "indictrans_code_present": true
+    },
+    {
+      "language": "sindhi",
+      "name": "Sindhi",
+      "indictrans_code_present": true
+    },
+    {
+      "language": "tamil",
+      "name": "Tamil",
+      "indictrans_code_present": true
+    },
+    {
+      "language": "telugu",
+      "name": "Telugu",
+      "indictrans_code_present": true
+    },
+    {
+      "language": "urdu",
+      "name": "Urdu",
+      "indictrans_code_present": true
+    },
+    {
+      "language": "santali",
+      "name": "Santali",
+      "indictrans_code_present": true
+    },
+    {
+      "language": "kashmiri_deva",
+      "name": "Kashmiri (Devanagari)",
+      "indictrans_code_present": true
+    },
+    {
+      "language": "sindhi_deva",
+      "name": "Sindhi (Devanagari)",
+      "indictrans_code_present": true
+    }
+  ],
+  "input_rows": 35,
+  "approved_reference_count": 0,
+  "pending_or_unapproved_count": 35,
+  "validation_issue_count": 0,
+  "capability_results": [
+    {
+      "provider": "local_indictrans2",
+      "language": "hindi",
+      "language_name": "Hindi",
+      "source_language": "english",
+      "target_language": "hindi",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 3021.39,
+      "latency_min_ms": 0.01,
+      "latency_max_ms": 6042.77,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 6042.77,
+          "output": "सुप्रभात। आज आप कैसे हैं?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 0.01,
+          "output": "सुप्रभात। आज आप कैसे हैं?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "hindi",
+      "language_name": "Hindi",
+      "source_language": "hindi",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 3531.79,
+      "latency_min_ms": 3531.79,
+      "latency_max_ms": 3531.79,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 3531.79,
+          "output": "Good morning. How are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "hindi",
+      "language_name": "Hindi",
+      "source_language": "hindi",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 0.01,
+      "latency_min_ms": 0.01,
+      "latency_max_ms": 0.01,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 0.01,
+          "output": "Good morning. How are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "hindi",
+      "language_name": "Hindi",
+      "source_language": "english",
+      "target_language": "hindi",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 65953.06,
+      "latency_min_ms": 2772.13,
+      "latency_max_ms": 129133.99,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 129133.99,
+          "output": "सुप्रभात। आज आप कैसे हैं?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 2772.13,
+          "output": "सुप्रभात। आज आप कैसे हैं?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "hindi",
+      "language_name": "Hindi",
+      "source_language": "hindi",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 17418.31,
+      "latency_min_ms": 17418.31,
+      "latency_max_ms": 17418.31,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 17418.31,
+          "output": "Good morning. How are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "hindi",
+      "language_name": "Hindi",
+      "source_language": "hindi",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 2718.04,
+      "latency_min_ms": 2718.04,
+      "latency_max_ms": 2718.04,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 2718.04,
+          "output": "Good morning. How are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "manipuri",
+      "language_name": "Manipuri (Bengali Script)",
+      "source_language": "english",
+      "target_language": "manipuri",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 142.41,
+      "latency_min_ms": 0.07,
+      "latency_max_ms": 284.74,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 284.74,
+          "output": "গুদ মর্নিং, মতৌ করম্না ঙসি ফাওবগে?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 0.07,
+          "output": "গুদ মর্নিং, মতৌ করম্না ঙসি ফাওবগে?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "manipuri",
+      "language_name": "Manipuri (Bengali Script)",
+      "source_language": "manipuri",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 108.28,
+      "latency_min_ms": 108.28,
+      "latency_max_ms": 108.28,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 108.28,
+          "output": "Good morning, how is it going today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "manipuri",
+      "language_name": "Manipuri (Bengali Script)",
+      "source_language": "manipuri",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 0.01,
+      "latency_min_ms": 0.01,
+      "latency_max_ms": 0.01,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 0.01,
+          "output": "Good morning, how is it going today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "manipuri",
+      "language_name": "Manipuri (Bengali Script)",
+      "source_language": "english",
+      "target_language": "manipuri",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 5033.69,
+      "latency_min_ms": 2797.79,
+      "latency_max_ms": 7269.6,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 7269.6,
+          "output": "গুদ মর্নিং, মতৌ করম্না লৈরিবনো?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 2797.79,
+          "output": "গুদ মর্নিং, মতৌ করম্না লৈরিবনো?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "manipuri",
+      "language_name": "Manipuri (Bengali Script)",
+      "source_language": "manipuri",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 5014.26,
+      "latency_min_ms": 5014.26,
+      "latency_max_ms": 5014.26,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 5014.26,
+          "output": "Good morning, how are you?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "manipuri",
+      "language_name": "Manipuri (Bengali Script)",
+      "source_language": "manipuri",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 2723.02,
+      "latency_min_ms": 2723.02,
+      "latency_max_ms": 2723.02,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 2723.02,
+          "output": "Good morning, how are you?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "manipuri_mtei",
+      "language_name": "Manipuri (Meitei Mayek)",
+      "source_language": "english",
+      "target_language": "manipuri_mtei",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 145.51,
+      "latency_min_ms": 0.01,
+      "latency_max_ms": 291.02,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 291.02,
+          "output": "ꯒꯨꯗ ꯃꯣꯔꯅꯤꯡ ꯫ ꯉꯁꯤ ꯀꯔꯝ ꯇꯧꯒꯦ?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 0.01,
+          "output": "ꯒꯨꯗ ꯃꯣꯔꯅꯤꯡ ꯫ ꯉꯁꯤ ꯀꯔꯝ ꯇꯧꯒꯦ?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "manipuri_mtei",
+      "language_name": "Manipuri (Meitei Mayek)",
+      "source_language": "manipuri_mtei",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 122.62,
+      "latency_min_ms": 122.62,
+      "latency_max_ms": 122.62,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 122.62,
+          "output": "good morning. how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "manipuri_mtei",
+      "language_name": "Manipuri (Meitei Mayek)",
+      "source_language": "manipuri_mtei",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 0.01,
+      "latency_min_ms": 0.01,
+      "latency_max_ms": 0.01,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 0.01,
+          "output": "good morning. how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "manipuri_mtei",
+      "language_name": "Manipuri (Meitei Mayek)",
+      "source_language": "english",
+      "target_language": "manipuri_mtei",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 4981.54,
+      "latency_min_ms": 2685.44,
+      "latency_max_ms": 7277.64,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 7277.64,
+          "output": "ꯒꯨꯗ ꯃꯣꯔꯅꯤꯡ ꯫ ꯉꯁꯤ ꯀꯔꯝ ꯇꯧꯔꯦ?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 2685.44,
+          "output": "ꯒꯨꯗ ꯃꯣꯔꯅꯤꯡ ꯫ ꯉꯁꯤ ꯀꯔꯝ ꯇꯧꯔꯦ?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "manipuri_mtei",
+      "language_name": "Manipuri (Meitei Mayek)",
+      "source_language": "manipuri_mtei",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 4980.44,
+      "latency_min_ms": 4980.44,
+      "latency_max_ms": 4980.44,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 4980.44,
+          "output": "Good morning. How are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "manipuri_mtei",
+      "language_name": "Manipuri (Meitei Mayek)",
+      "source_language": "manipuri_mtei",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 2697.56,
+      "latency_min_ms": 2697.56,
+      "latency_max_ms": 2697.56,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 2697.56,
+          "output": "Good morning. How are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "assamese",
+      "language_name": "Assamese",
+      "source_language": "english",
+      "target_language": "assamese",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 103.86,
+      "latency_min_ms": 0.0,
+      "latency_max_ms": 207.72,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 207.72,
+          "output": "শুভ প্রভাত। আজি কেনে আছ?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 0.0,
+          "output": "শুভ প্রভাত। আজি কেনে আছ?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "assamese",
+      "language_name": "Assamese",
+      "source_language": "assamese",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 110.3,
+      "latency_min_ms": 110.3,
+      "latency_max_ms": 110.3,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 110.3,
+          "output": "Good morning. How are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "assamese",
+      "language_name": "Assamese",
+      "source_language": "assamese",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 0.01,
+      "latency_min_ms": 0.01,
+      "latency_max_ms": 0.01,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 0.01,
+          "output": "Good morning. How are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "assamese",
+      "language_name": "Assamese",
+      "source_language": "english",
+      "target_language": "assamese",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 4956.99,
+      "latency_min_ms": 2701.08,
+      "latency_max_ms": 7212.91,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 7212.91,
+          "output": "শুভ প্রভাত। আজি কেনে আছ?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 2701.08,
+          "output": "শুভ প্রভাত। আজি কেনে আছ?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "assamese",
+      "language_name": "Assamese",
+      "source_language": "assamese",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 5107.85,
+      "latency_min_ms": 5107.85,
+      "latency_max_ms": 5107.85,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 5107.85,
+          "output": "Good morning. How are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "assamese",
+      "language_name": "Assamese",
+      "source_language": "assamese",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 2688.61,
+      "latency_min_ms": 2688.61,
+      "latency_max_ms": 2688.61,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 2688.61,
+          "output": "Good morning. How are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "bengali",
+      "language_name": "Bengali",
+      "source_language": "english",
+      "target_language": "bengali",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 100.53,
+      "latency_min_ms": 0.01,
+      "latency_max_ms": 201.06,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 201.06,
+          "output": "শুভ সকাল, আজ কেমন আছ?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 0.01,
+          "output": "শুভ সকাল, আজ কেমন আছ?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "bengali",
+      "language_name": "Bengali",
+      "source_language": "bengali",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 94.76,
+      "latency_min_ms": 94.76,
+      "latency_max_ms": 94.76,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 94.76,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "bengali",
+      "language_name": "Bengali",
+      "source_language": "bengali",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 0.02,
+      "latency_min_ms": 0.02,
+      "latency_max_ms": 0.02,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 0.02,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "bengali",
+      "language_name": "Bengali",
+      "source_language": "english",
+      "target_language": "bengali",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 4941.82,
+      "latency_min_ms": 2678.12,
+      "latency_max_ms": 7205.51,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 7205.51,
+          "output": "শুভ সকাল, আজ কেমন আছ?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 2678.12,
+          "output": "শুভ সকাল, আজ কেমন আছ?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "bengali",
+      "language_name": "Bengali",
+      "source_language": "bengali",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 5020.86,
+      "latency_min_ms": 5020.86,
+      "latency_max_ms": 5020.86,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 5020.86,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "bengali",
+      "language_name": "Bengali",
+      "source_language": "bengali",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 2649.04,
+      "latency_min_ms": 2649.04,
+      "latency_max_ms": 2649.04,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 2649.04,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "bodo",
+      "language_name": "Bodo",
+      "source_language": "english",
+      "target_language": "bodo",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 79.19,
+      "latency_min_ms": 0.0,
+      "latency_max_ms": 158.39,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 158.39,
+          "output": "गुड मर्निं, दिनै नों बोरै?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 0.0,
+          "output": "गुड मर्निं, दिनै नों बोरै?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "bodo",
+      "language_name": "Bodo",
+      "source_language": "bodo",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 67.81,
+      "latency_min_ms": 67.81,
+      "latency_max_ms": 67.81,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 67.81,
+          "output": "good morning how are you today"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "bodo",
+      "language_name": "Bodo",
+      "source_language": "bodo",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 0.01,
+      "latency_min_ms": 0.01,
+      "latency_max_ms": 0.01,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 0.01,
+          "output": "good morning how are you today"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "bodo",
+      "language_name": "Bodo",
+      "source_language": "english",
+      "target_language": "bodo",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 4962.82,
+      "latency_min_ms": 2666.76,
+      "latency_max_ms": 7258.88,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 7258.88,
+          "output": "गुड मर्निं, दिनै नों बोरै?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 2666.76,
+          "output": "गुड मर्निं, दिनै नों बोरै?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "bodo",
+      "language_name": "Bodo",
+      "source_language": "bodo",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 5253.92,
+      "latency_min_ms": 5253.92,
+      "latency_max_ms": 5253.92,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 5253.92,
+          "output": "good morning how are you today"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "bodo",
+      "language_name": "Bodo",
+      "source_language": "bodo",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 3199.47,
+      "latency_min_ms": 3199.47,
+      "latency_max_ms": 3199.47,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 3199.47,
+          "output": "good morning how are you today"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "dogri",
+      "language_name": "Dogri",
+      "source_language": "english",
+      "target_language": "dogri",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 78.22,
+      "latency_min_ms": 0.0,
+      "latency_max_ms": 156.44,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 156.44,
+          "output": "गुड मर्निंग। अज्ज तुस कि'यां ओ?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 0.0,
+          "output": "गुड मर्निंग। अज्ज तुस कि'यां ओ?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "dogri",
+      "language_name": "Dogri",
+      "source_language": "dogri",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 78.09,
+      "latency_min_ms": 78.09,
+      "latency_max_ms": 78.09,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 78.09,
+          "output": "good morning. how are you today"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "dogri",
+      "language_name": "Dogri",
+      "source_language": "dogri",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 0.01,
+      "latency_min_ms": 0.01,
+      "latency_max_ms": 0.01,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 0.01,
+          "output": "good morning. how are you today"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "dogri",
+      "language_name": "Dogri",
+      "source_language": "english",
+      "target_language": "dogri",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 5029.41,
+      "latency_min_ms": 2786.94,
+      "latency_max_ms": 7271.88,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 7271.88,
+          "output": "गुड मर्निंग। अज्ज तुस कि'यां ओ?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 2786.94,
+          "output": "गुड मर्निंग। अज्ज तुस कि'यां ओ?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "dogri",
+      "language_name": "Dogri",
+      "source_language": "dogri",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 4984.23,
+      "latency_min_ms": 4984.23,
+      "latency_max_ms": 4984.23,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 4984.23,
+          "output": "good morning. how are you today"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "dogri",
+      "language_name": "Dogri",
+      "source_language": "dogri",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 2687.54,
+      "latency_min_ms": 2687.54,
+      "latency_max_ms": 2687.54,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 2687.54,
+          "output": "good morning. how are you today"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "gujarati",
+      "language_name": "Gujarati",
+      "source_language": "english",
+      "target_language": "gujarati",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 84.94,
+      "latency_min_ms": 0.0,
+      "latency_max_ms": 169.89,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 169.89,
+          "output": "શુભ સવાર. આજે તમે કેવા છો?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 0.0,
+          "output": "શુભ સવાર. આજે તમે કેવા છો?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "gujarati",
+      "language_name": "Gujarati",
+      "source_language": "gujarati",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 82.92,
+      "latency_min_ms": 82.92,
+      "latency_max_ms": 82.92,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 82.92,
+          "output": "Good morning. How are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "gujarati",
+      "language_name": "Gujarati",
+      "source_language": "gujarati",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 0.01,
+      "latency_min_ms": 0.01,
+      "latency_max_ms": 0.01,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 0.01,
+          "output": "Good morning. How are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "gujarati",
+      "language_name": "Gujarati",
+      "source_language": "english",
+      "target_language": "gujarati",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 4941.18,
+      "latency_min_ms": 2653.47,
+      "latency_max_ms": 7228.88,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 7228.88,
+          "output": "શુભ સવાર. આજે તમે કેવા છો?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 2653.47,
+          "output": "શુભ સવાર. આજે તમે કેવા છો?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "gujarati",
+      "language_name": "Gujarati",
+      "source_language": "gujarati",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 5006.4,
+      "latency_min_ms": 5006.4,
+      "latency_max_ms": 5006.4,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 5006.4,
+          "output": "Good morning. How are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "gujarati",
+      "language_name": "Gujarati",
+      "source_language": "gujarati",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 2816.66,
+      "latency_min_ms": 2816.66,
+      "latency_max_ms": 2816.66,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 2816.66,
+          "output": "Good morning. How are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "kannada",
+      "language_name": "Kannada",
+      "source_language": "english",
+      "target_language": "kannada",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 106.61,
+      "latency_min_ms": 0.01,
+      "latency_max_ms": 213.22,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 213.22,
+          "output": "ಶುಭೋದಯ. ಇಂದು ಹೇಗಿದ್ದೀರಿ?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 0.01,
+          "output": "ಶುಭೋದಯ. ಇಂದು ಹೇಗಿದ್ದೀರಿ?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "kannada",
+      "language_name": "Kannada",
+      "source_language": "kannada",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 90.81,
+      "latency_min_ms": 90.81,
+      "latency_max_ms": 90.81,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 90.81,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "kannada",
+      "language_name": "Kannada",
+      "source_language": "kannada",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 0.0,
+      "latency_min_ms": 0.0,
+      "latency_max_ms": 0.0,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 0.0,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "kannada",
+      "language_name": "Kannada",
+      "source_language": "english",
+      "target_language": "kannada",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 4988.21,
+      "latency_min_ms": 2691.89,
+      "latency_max_ms": 7284.53,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 7284.53,
+          "output": "ಶುಭೋದಯ. ಇಂದು ಹೇಗಿದ್ದೀರಿ?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 2691.89,
+          "output": "ಶುಭೋದಯ. ಇಂದು ಹೇಗಿದ್ದೀರಿ?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "kannada",
+      "language_name": "Kannada",
+      "source_language": "kannada",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 4985.78,
+      "latency_min_ms": 4985.78,
+      "latency_max_ms": 4985.78,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 4985.78,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "kannada",
+      "language_name": "Kannada",
+      "source_language": "kannada",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 2637.09,
+      "latency_min_ms": 2637.09,
+      "latency_max_ms": 2637.09,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 2637.09,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "kashmiri",
+      "language_name": "Kashmiri",
+      "source_language": "english",
+      "target_language": "kashmiri",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 159.71,
+      "latency_min_ms": 0.0,
+      "latency_max_ms": 319.42,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 319.42,
+          "output": "گڈ مارننگ۔ از کیتھ چھ توہہ؟"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 0.0,
+          "output": "گڈ مارننگ۔ از کیتھ چھ توہہ؟"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "kashmiri",
+      "language_name": "Kashmiri",
+      "source_language": "kashmiri",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 165.28,
+      "latency_min_ms": 165.28,
+      "latency_max_ms": 165.28,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 165.28,
+          "output": "good morning how are you today"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "kashmiri",
+      "language_name": "Kashmiri",
+      "source_language": "kashmiri",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 0.0,
+      "latency_min_ms": 0.0,
+      "latency_max_ms": 0.0,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 0.0,
+          "output": "good morning how are you today"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "kashmiri",
+      "language_name": "Kashmiri",
+      "source_language": "english",
+      "target_language": "kashmiri",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 4972.69,
+      "latency_min_ms": 2689.7,
+      "latency_max_ms": 7255.68,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 7255.68,
+          "output": "گڈ مارننگ۔ از کیتھ چھ توہہ؟"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 2689.7,
+          "output": "گڈ مارننگ۔ از کیتھ چھ توہہ؟"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "kashmiri",
+      "language_name": "Kashmiri",
+      "source_language": "kashmiri",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 7255.6,
+      "latency_min_ms": 7255.6,
+      "latency_max_ms": 7255.6,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 7255.6,
+          "output": "good morning how are you today"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "kashmiri",
+      "language_name": "Kashmiri",
+      "source_language": "kashmiri",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 2732.28,
+      "latency_min_ms": 2732.28,
+      "latency_max_ms": 2732.28,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 2732.28,
+          "output": "good morning how are you today"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "konkani",
+      "language_name": "Konkani",
+      "source_language": "english",
+      "target_language": "konkani",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 141.31,
+      "latency_min_ms": 0.0,
+      "latency_max_ms": 282.62,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 282.62,
+          "output": "सुप्रभात. आयज तूं कसो आसा?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 0.0,
+          "output": "सुप्रभात. आयज तूं कसो आसा?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "konkani",
+      "language_name": "Konkani",
+      "source_language": "konkani",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 93.62,
+      "latency_min_ms": 93.62,
+      "latency_max_ms": 93.62,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 93.62,
+          "output": "good morning. how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "konkani",
+      "language_name": "Konkani",
+      "source_language": "konkani",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 0.01,
+      "latency_min_ms": 0.01,
+      "latency_max_ms": 0.01,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 0.01,
+          "output": "good morning. how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "konkani",
+      "language_name": "Konkani",
+      "source_language": "english",
+      "target_language": "konkani",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 5000.88,
+      "latency_min_ms": 2684.24,
+      "latency_max_ms": 7317.51,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 7317.51,
+          "output": "सुप्रभात. आयज तूं कसो आसा?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 2684.24,
+          "output": "सुप्रभात. आयज तूं कसो आसा?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "konkani",
+      "language_name": "Konkani",
+      "source_language": "konkani",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 4972.76,
+      "latency_min_ms": 4972.76,
+      "latency_max_ms": 4972.76,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 4972.76,
+          "output": "good morning. how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "konkani",
+      "language_name": "Konkani",
+      "source_language": "konkani",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 2651.2,
+      "latency_min_ms": 2651.2,
+      "latency_max_ms": 2651.2,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 2651.2,
+          "output": "good morning. how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "maithili",
+      "language_name": "Maithili",
+      "source_language": "english",
+      "target_language": "maithili",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 136.91,
+      "latency_min_ms": 0.01,
+      "latency_max_ms": 273.8,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 273.8,
+          "output": "सुप्रभात। आइ केहु छी?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 0.01,
+          "output": "सुप्रभात। आइ केहु छी?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "maithili",
+      "language_name": "Maithili",
+      "source_language": "maithili",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 88.97,
+      "latency_min_ms": 88.97,
+      "latency_max_ms": 88.97,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 88.97,
+          "output": "good morning. where are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "maithili",
+      "language_name": "Maithili",
+      "source_language": "maithili",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 0.01,
+      "latency_min_ms": 0.01,
+      "latency_max_ms": 0.01,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 0.01,
+          "output": "good morning. where are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "maithili",
+      "language_name": "Maithili",
+      "source_language": "english",
+      "target_language": "maithili",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 5112.7,
+      "latency_min_ms": 2930.5,
+      "latency_max_ms": 7294.9,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 7294.9,
+          "output": "सुप्रभात। आइ केहु छी?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 2930.5,
+          "output": "सुप्रभात। आइ केहु छी?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "maithili",
+      "language_name": "Maithili",
+      "source_language": "maithili",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 5005.45,
+      "latency_min_ms": 5005.45,
+      "latency_max_ms": 5005.45,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 5005.45,
+          "output": "good morning. where are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "maithili",
+      "language_name": "Maithili",
+      "source_language": "maithili",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 2652.64,
+      "latency_min_ms": 2652.64,
+      "latency_max_ms": 2652.64,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 2652.64,
+          "output": "good morning. where are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "malayalam",
+      "language_name": "Malayalam",
+      "source_language": "english",
+      "target_language": "malayalam",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 130.66,
+      "latency_min_ms": 0.01,
+      "latency_max_ms": 261.32,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 261.32,
+          "output": "സുപ്രഭാതം. ഇന്ന് നിങ്ങൾക്ക് എങ്ങനെയുണ്ട്?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 0.01,
+          "output": "സുപ്രഭാതം. ഇന്ന് നിങ്ങൾക്ക് എങ്ങനെയുണ്ട്?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "malayalam",
+      "language_name": "Malayalam",
+      "source_language": "malayalam",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 89.6,
+      "latency_min_ms": 89.6,
+      "latency_max_ms": 89.6,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 89.6,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "malayalam",
+      "language_name": "Malayalam",
+      "source_language": "malayalam",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 0.01,
+      "latency_min_ms": 0.01,
+      "latency_max_ms": 0.01,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 0.01,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "malayalam",
+      "language_name": "Malayalam",
+      "source_language": "english",
+      "target_language": "malayalam",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 4945.95,
+      "latency_min_ms": 2669.28,
+      "latency_max_ms": 7222.62,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 7222.62,
+          "output": "സുപ്രഭാതം. ഇന്ന് നിങ്ങൾക്ക് എങ്ങനെയുണ്ട്?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 2669.28,
+          "output": "സുപ്രഭാതം. ഇന്ന് നിങ്ങൾക്ക് എങ്ങനെയുണ്ട്?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "malayalam",
+      "language_name": "Malayalam",
+      "source_language": "malayalam",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 5032.29,
+      "latency_min_ms": 5032.29,
+      "latency_max_ms": 5032.29,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 5032.29,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "malayalam",
+      "language_name": "Malayalam",
+      "source_language": "malayalam",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 2677.31,
+      "latency_min_ms": 2677.31,
+      "latency_max_ms": 2677.31,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 2677.31,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "marathi",
+      "language_name": "Marathi",
+      "source_language": "english",
+      "target_language": "marathi",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 127.29,
+      "latency_min_ms": 0.01,
+      "latency_max_ms": 254.57,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 254.57,
+          "output": "सुप्रभात. आज कसे आहात?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 0.01,
+          "output": "सुप्रभात. आज कसे आहात?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "marathi",
+      "language_name": "Marathi",
+      "source_language": "marathi",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 93.61,
+      "latency_min_ms": 93.61,
+      "latency_max_ms": 93.61,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 93.61,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "marathi",
+      "language_name": "Marathi",
+      "source_language": "marathi",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 0.01,
+      "latency_min_ms": 0.01,
+      "latency_max_ms": 0.01,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 0.01,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "marathi",
+      "language_name": "Marathi",
+      "source_language": "english",
+      "target_language": "marathi",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 5015.47,
+      "latency_min_ms": 2688.09,
+      "latency_max_ms": 7342.85,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 7342.85,
+          "output": "सुप्रभात. आज कसे आहात?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 2688.09,
+          "output": "सुप्रभात. आज कसे आहात?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "marathi",
+      "language_name": "Marathi",
+      "source_language": "marathi",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 4955.7,
+      "latency_min_ms": 4955.7,
+      "latency_max_ms": 4955.7,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 4955.7,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "marathi",
+      "language_name": "Marathi",
+      "source_language": "marathi",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 2674.98,
+      "latency_min_ms": 2674.98,
+      "latency_max_ms": 2674.98,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 2674.98,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "nepali",
+      "language_name": "Nepali",
+      "source_language": "english",
+      "target_language": "nepali",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 121.99,
+      "latency_min_ms": 0.01,
+      "latency_max_ms": 243.98,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 243.98,
+          "output": "शुभ प्रभात, आज कस्तो हुनुहुन्छ?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 0.01,
+          "output": "शुभ प्रभात, आज कस्तो हुनुहुन्छ?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "nepali",
+      "language_name": "Nepali",
+      "source_language": "nepali",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 83.68,
+      "latency_min_ms": 83.68,
+      "latency_max_ms": 83.68,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 83.68,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "nepali",
+      "language_name": "Nepali",
+      "source_language": "nepali",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 0.0,
+      "latency_min_ms": 0.0,
+      "latency_max_ms": 0.0,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 0.0,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "nepali",
+      "language_name": "Nepali",
+      "source_language": "english",
+      "target_language": "nepali",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 4987.94,
+      "latency_min_ms": 2652.87,
+      "latency_max_ms": 7323.01,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 7323.01,
+          "output": "शुभ प्रभात, आज कस्तो हुनुहुन्छ?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 2652.87,
+          "output": "शुभ प्रभात, आज कस्तो हुनुहुन्छ?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "nepali",
+      "language_name": "Nepali",
+      "source_language": "nepali",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 7257.96,
+      "latency_min_ms": 7257.96,
+      "latency_max_ms": 7257.96,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 7257.96,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "nepali",
+      "language_name": "Nepali",
+      "source_language": "nepali",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 2965.76,
+      "latency_min_ms": 2965.76,
+      "latency_max_ms": 2965.76,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 2965.76,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "odia",
+      "language_name": "Odia",
+      "source_language": "english",
+      "target_language": "odia",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 82.0,
+      "latency_min_ms": 0.0,
+      "latency_max_ms": 164.0,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 164.0,
+          "output": "ଶୁଭ ସକାଳ, ଆଜି କେମିତି ଅଛ?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 0.0,
+          "output": "ଶୁଭ ସକାଳ, ଆଜି କେମିତି ଅଛ?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "odia",
+      "language_name": "Odia",
+      "source_language": "odia",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 114.42,
+      "latency_min_ms": 114.42,
+      "latency_max_ms": 114.42,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 114.42,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "odia",
+      "language_name": "Odia",
+      "source_language": "odia",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 0.0,
+      "latency_min_ms": 0.0,
+      "latency_max_ms": 0.0,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 0.0,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "odia",
+      "language_name": "Odia",
+      "source_language": "english",
+      "target_language": "odia",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 4983.69,
+      "latency_min_ms": 2694.27,
+      "latency_max_ms": 7273.11,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 7273.11,
+          "output": "ଶୁଭ ସକାଳ, ଆଜି କେମିତି ଅଛ?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 2694.27,
+          "output": "ଶୁଭ ସକାଳ, ଆଜି କେମିତି ଅଛ?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "odia",
+      "language_name": "Odia",
+      "source_language": "odia",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 4978.08,
+      "latency_min_ms": 4978.08,
+      "latency_max_ms": 4978.08,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 4978.08,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "odia",
+      "language_name": "Odia",
+      "source_language": "odia",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 2676.2,
+      "latency_min_ms": 2676.2,
+      "latency_max_ms": 2676.2,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 2676.2,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "punjabi",
+      "language_name": "Punjabi",
+      "source_language": "english",
+      "target_language": "punjabi",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 127.44,
+      "latency_min_ms": 0.0,
+      "latency_max_ms": 254.89,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 254.89,
+          "output": "ਸ਼ੁਭ ਸਵੇਰ, ਅੱਜ ਤੁਸੀਂ ਕਿਵੇਂ ਹੋ?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 0.0,
+          "output": "ਸ਼ੁਭ ਸਵੇਰ, ਅੱਜ ਤੁਸੀਂ ਕਿਵੇਂ ਹੋ?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "punjabi",
+      "language_name": "Punjabi",
+      "source_language": "punjabi",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 103.67,
+      "latency_min_ms": 103.67,
+      "latency_max_ms": 103.67,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 103.67,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "punjabi",
+      "language_name": "Punjabi",
+      "source_language": "punjabi",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 0.0,
+      "latency_min_ms": 0.0,
+      "latency_max_ms": 0.0,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 0.0,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "punjabi",
+      "language_name": "Punjabi",
+      "source_language": "english",
+      "target_language": "punjabi",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 5042.53,
+      "latency_min_ms": 2818.37,
+      "latency_max_ms": 7266.69,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 7266.69,
+          "output": "ਸ਼ੁਭ ਸਵੇਰ, ਅੱਜ ਤੁਸੀਂ ਕਿਵੇਂ ਹੋ?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 2818.37,
+          "output": "ਸ਼ੁਭ ਸਵੇਰ, ਅੱਜ ਤੁਸੀਂ ਕਿਵੇਂ ਹੋ?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "punjabi",
+      "language_name": "Punjabi",
+      "source_language": "punjabi",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 5038.78,
+      "latency_min_ms": 5038.78,
+      "latency_max_ms": 5038.78,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 5038.78,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "punjabi",
+      "language_name": "Punjabi",
+      "source_language": "punjabi",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 2760.26,
+      "latency_min_ms": 2760.26,
+      "latency_max_ms": 2760.26,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 2760.26,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "sanskrit",
+      "language_name": "Sanskrit",
+      "source_language": "english",
+      "target_language": "sanskrit",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 110.18,
+      "latency_min_ms": 0.0,
+      "latency_max_ms": 220.36,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 220.36,
+          "output": "सुप्रभातम्। अद्य कथं भवसि?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 0.0,
+          "output": "सुप्रभातम्। अद्य कथं भवसि?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "sanskrit",
+      "language_name": "Sanskrit",
+      "source_language": "sanskrit",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 99.67,
+      "latency_min_ms": 99.67,
+      "latency_max_ms": 99.67,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 99.67,
+          "output": "good morning. how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "sanskrit",
+      "language_name": "Sanskrit",
+      "source_language": "sanskrit",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 0.01,
+      "latency_min_ms": 0.01,
+      "latency_max_ms": 0.01,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 0.01,
+          "output": "good morning. how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "sanskrit",
+      "language_name": "Sanskrit",
+      "source_language": "english",
+      "target_language": "sanskrit",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 4996.2,
+      "latency_min_ms": 2711.8,
+      "latency_max_ms": 7280.61,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 7280.61,
+          "output": "सुप्रभातम्। अद्य कथं भवसि?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 2711.8,
+          "output": "सुप्रभातम्। अद्य कथं भवसि?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "sanskrit",
+      "language_name": "Sanskrit",
+      "source_language": "sanskrit",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 7228.41,
+      "latency_min_ms": 7228.41,
+      "latency_max_ms": 7228.41,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 7228.41,
+          "output": "good morning. how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "sanskrit",
+      "language_name": "Sanskrit",
+      "source_language": "sanskrit",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 2676.85,
+      "latency_min_ms": 2676.85,
+      "latency_max_ms": 2676.85,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 2676.85,
+          "output": "good morning. how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "sindhi",
+      "language_name": "Sindhi",
+      "source_language": "english",
+      "target_language": "sindhi",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 104.79,
+      "latency_min_ms": 0.0,
+      "latency_max_ms": 209.58,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 209.58,
+          "output": "صبح جو سلام۔ اڄ ڪیئن آہیو؟"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 0.0,
+          "output": "صبح جو سلام۔ اڄ ڪیئن آہیو؟"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "sindhi",
+      "language_name": "Sindhi",
+      "source_language": "sindhi",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 106.21,
+      "latency_min_ms": 106.21,
+      "latency_max_ms": 106.21,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 106.21,
+          "output": "good morning. how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "sindhi",
+      "language_name": "Sindhi",
+      "source_language": "sindhi",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 0.01,
+      "latency_min_ms": 0.01,
+      "latency_max_ms": 0.01,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 0.01,
+          "output": "good morning. how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "sindhi",
+      "language_name": "Sindhi",
+      "source_language": "english",
+      "target_language": "sindhi",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 4961.03,
+      "latency_min_ms": 2658.32,
+      "latency_max_ms": 7263.74,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 7263.74,
+          "output": "صبح جو سلام۔ اڄ ڪیئن آہیو؟"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 2658.32,
+          "output": "صبح جو سلام۔ اڄ ڪیئن آہیو؟"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "sindhi",
+      "language_name": "Sindhi",
+      "source_language": "sindhi",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 7293.12,
+      "latency_min_ms": 7293.12,
+      "latency_max_ms": 7293.12,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 7293.12,
+          "output": "good morning. how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "sindhi",
+      "language_name": "Sindhi",
+      "source_language": "sindhi",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 2689.32,
+      "latency_min_ms": 2689.32,
+      "latency_max_ms": 2689.32,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 2689.32,
+          "output": "good morning. how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "tamil",
+      "language_name": "Tamil",
+      "source_language": "english",
+      "target_language": "tamil",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 97.88,
+      "latency_min_ms": 0.01,
+      "latency_max_ms": 195.74,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 195.74,
+          "output": "குட் மார்னிங். இன்று எப்படி இருக்கிறீர்கள்?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 0.01,
+          "output": "குட் மார்னிங். இன்று எப்படி இருக்கிறீர்கள்?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "tamil",
+      "language_name": "Tamil",
+      "source_language": "tamil",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 91.01,
+      "latency_min_ms": 91.01,
+      "latency_max_ms": 91.01,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 91.01,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "tamil",
+      "language_name": "Tamil",
+      "source_language": "tamil",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 0.0,
+      "latency_min_ms": 0.0,
+      "latency_max_ms": 0.0,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 0.0,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "tamil",
+      "language_name": "Tamil",
+      "source_language": "english",
+      "target_language": "tamil",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 5015.86,
+      "latency_min_ms": 2794.46,
+      "latency_max_ms": 7237.26,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 7237.26,
+          "output": "குட் மார்னிங். இன்று எப்படி இருக்கிறீர்கள்?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 2794.46,
+          "output": "குட் மார்னிங். இன்று எப்படி இருக்கிறீர்கள்?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "tamil",
+      "language_name": "Tamil",
+      "source_language": "tamil",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 4995.84,
+      "latency_min_ms": 4995.84,
+      "latency_max_ms": 4995.84,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 4995.84,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "tamil",
+      "language_name": "Tamil",
+      "source_language": "tamil",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 2696.43,
+      "latency_min_ms": 2696.43,
+      "latency_max_ms": 2696.43,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 2696.43,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "telugu",
+      "language_name": "Telugu",
+      "source_language": "english",
+      "target_language": "telugu",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 96.58,
+      "latency_min_ms": 0.0,
+      "latency_max_ms": 193.15,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 193.15,
+          "output": "శుభోదయం. ఈ రోజు ఎలా ఉన్నారు?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 0.0,
+          "output": "శుభోదయం. ఈ రోజు ఎలా ఉన్నారు?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "telugu",
+      "language_name": "Telugu",
+      "source_language": "telugu",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 97.77,
+      "latency_min_ms": 97.77,
+      "latency_max_ms": 97.77,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 97.77,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "telugu",
+      "language_name": "Telugu",
+      "source_language": "telugu",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 0.01,
+      "latency_min_ms": 0.01,
+      "latency_max_ms": 0.01,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 0.01,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "telugu",
+      "language_name": "Telugu",
+      "source_language": "english",
+      "target_language": "telugu",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 4972.8,
+      "latency_min_ms": 2629.51,
+      "latency_max_ms": 7316.09,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 7316.09,
+          "output": "శుభోదయం. ఈ రోజు ఎలా ఉన్నారు?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 2629.51,
+          "output": "శుభోదయం. ఈ రోజు ఎలా ఉన్నారు?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "telugu",
+      "language_name": "Telugu",
+      "source_language": "telugu",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 4977.96,
+      "latency_min_ms": 4977.96,
+      "latency_max_ms": 4977.96,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 4977.96,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "telugu",
+      "language_name": "Telugu",
+      "source_language": "telugu",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 2702.8,
+      "latency_min_ms": 2702.8,
+      "latency_max_ms": 2702.8,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 2702.8,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "urdu",
+      "language_name": "Urdu",
+      "source_language": "english",
+      "target_language": "urdu",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 127.0,
+      "latency_min_ms": 0.01,
+      "latency_max_ms": 253.99,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 253.99,
+          "output": "گڈ مارننگ۔ آج آپ کیسے ہیں؟"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 0.01,
+          "output": "گڈ مارننگ۔ آج آپ کیسے ہیں؟"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "urdu",
+      "language_name": "Urdu",
+      "source_language": "urdu",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 111.61,
+      "latency_min_ms": 111.61,
+      "latency_max_ms": 111.61,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 111.61,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "urdu",
+      "language_name": "Urdu",
+      "source_language": "urdu",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 0.01,
+      "latency_min_ms": 0.01,
+      "latency_max_ms": 0.01,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 0.01,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "urdu",
+      "language_name": "Urdu",
+      "source_language": "english",
+      "target_language": "urdu",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 4986.32,
+      "latency_min_ms": 2732.03,
+      "latency_max_ms": 7240.62,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 7240.62,
+          "output": "گڈ مارننگ۔ آج آپ کیسے ہیں؟"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 2732.03,
+          "output": "گڈ مارننگ۔ آج آپ کیسے ہیں؟"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "urdu",
+      "language_name": "Urdu",
+      "source_language": "urdu",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 4998.46,
+      "latency_min_ms": 4998.46,
+      "latency_max_ms": 4998.46,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 4998.46,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "urdu",
+      "language_name": "Urdu",
+      "source_language": "urdu",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 2667.85,
+      "latency_min_ms": 2667.85,
+      "latency_max_ms": 2667.85,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 2667.85,
+          "output": "Good morning, how are you today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "santali",
+      "language_name": "Santali",
+      "source_language": "english",
+      "target_language": "santali",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 129.8,
+      "latency_min_ms": 0.0,
+      "latency_max_ms": 259.6,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 259.6,
+          "output": "ᱜᱩᱨᱩᱢᱟᱹᱧ, ᱟᱢ ᱱᱤᱛ ᱪᱮᱫ ᱞᱮᱠᱟ ᱠᱟᱱᱟ?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 0.0,
+          "output": "ᱜᱩᱨᱩᱢᱟᱹᱧ, ᱟᱢ ᱱᱤᱛ ᱪᱮᱫ ᱞᱮᱠᱟ ᱠᱟᱱᱟ?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "santali",
+      "language_name": "Santali",
+      "source_language": "santali",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 102.24,
+      "latency_min_ms": 102.24,
+      "latency_max_ms": 102.24,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 102.24,
+          "output": "Hi, how are you doing now?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "santali",
+      "language_name": "Santali",
+      "source_language": "santali",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 0.0,
+      "latency_min_ms": 0.0,
+      "latency_max_ms": 0.0,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 0.0,
+          "output": "Hi, how are you doing now?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "santali",
+      "language_name": "Santali",
+      "source_language": "english",
+      "target_language": "santali",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 4980.43,
+      "latency_min_ms": 2710.28,
+      "latency_max_ms": 7250.58,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 7250.58,
+          "output": "ᱜᱩᱨᱩᱢᱟᱹᱧ, ᱟᱢ ᱱᱤᱛ ᱪᱮᱫ ᱞᱮᱠᱟ ᱠᱟᱱᱟ?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 2710.28,
+          "output": "ᱜᱩᱨᱩᱢᱟᱹᱧ, ᱟᱢ ᱱᱤᱛ ᱪᱮᱫ ᱞᱮᱠᱟ ᱠᱟᱱᱟ?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "santali",
+      "language_name": "Santali",
+      "source_language": "santali",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 5022.87,
+      "latency_min_ms": 5022.87,
+      "latency_max_ms": 5022.87,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 5022.87,
+          "output": "Hi, how are you doing now?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "santali",
+      "language_name": "Santali",
+      "source_language": "santali",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 2649.79,
+      "latency_min_ms": 2649.79,
+      "latency_max_ms": 2649.79,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 2649.79,
+          "output": "Hi, how are you doing now?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "kashmiri_deva",
+      "language_name": "Kashmiri (Devanagari)",
+      "source_language": "english",
+      "target_language": "kashmiri_deva",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 124.21,
+      "latency_min_ms": 0.01,
+      "latency_max_ms": 248.41,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 248.41,
+          "output": "सुप्रभात, आज कल क्या कर रहे हो?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 0.01,
+          "output": "सुप्रभात, आज कल क्या कर रहे हो?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "kashmiri_deva",
+      "language_name": "Kashmiri (Devanagari)",
+      "source_language": "kashmiri_deva",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 108.19,
+      "latency_min_ms": 108.19,
+      "latency_max_ms": 108.19,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 108.19,
+          "output": "Good morning, what are you doing today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "kashmiri_deva",
+      "language_name": "Kashmiri (Devanagari)",
+      "source_language": "kashmiri_deva",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 0.01,
+      "latency_min_ms": 0.01,
+      "latency_max_ms": 0.01,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 0.01,
+          "output": "Good morning, what are you doing today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "kashmiri_deva",
+      "language_name": "Kashmiri (Devanagari)",
+      "source_language": "english",
+      "target_language": "kashmiri_deva",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 4969.31,
+      "latency_min_ms": 2690.37,
+      "latency_max_ms": 7248.24,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 7248.24,
+          "output": "सुप्रभात, आज कल क्या कर रहे हो?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 2690.37,
+          "output": "सुप्रभात, आज कल क्या कर रहे हो?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "kashmiri_deva",
+      "language_name": "Kashmiri (Devanagari)",
+      "source_language": "kashmiri_deva",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 4979.9,
+      "latency_min_ms": 4979.9,
+      "latency_max_ms": 4979.9,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 4979.9,
+          "output": "Good morning, what are you doing today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "kashmiri_deva",
+      "language_name": "Kashmiri (Devanagari)",
+      "source_language": "kashmiri_deva",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 2670.55,
+      "latency_min_ms": 2670.55,
+      "latency_max_ms": 2670.55,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 2670.55,
+          "output": "Good morning, what are you doing today?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "sindhi_deva",
+      "language_name": "Sindhi (Devanagari)",
+      "source_language": "english",
+      "target_language": "sindhi_deva",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 148.63,
+      "latency_min_ms": 0.0,
+      "latency_max_ms": 297.27,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 297.27,
+          "output": "सुप्रभात। अज॒ कीअं आहियो?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 0.0,
+          "output": "सुप्रभात। अज॒ कीअं आहियो?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "sindhi_deva",
+      "language_name": "Sindhi (Devanagari)",
+      "source_language": "sindhi_deva",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 106.09,
+      "latency_min_ms": 106.09,
+      "latency_max_ms": 106.09,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 106.09,
+          "output": "good morning. how are you today"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "local_indictrans2",
+      "language": "sindhi_deva",
+      "language_name": "Sindhi (Devanagari)",
+      "source_language": "sindhi_deva",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 0.0,
+      "latency_min_ms": 0.0,
+      "latency_max_ms": 0.0,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 0.0,
+          "output": "good morning. how are you today"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "sindhi_deva",
+      "language_name": "Sindhi (Devanagari)",
+      "source_language": "english",
+      "target_language": "sindhi_deva",
+      "status": "WORKING",
+      "success_count": 2,
+      "attempt_count": 2,
+      "latency_median_ms": 5004.18,
+      "latency_min_ms": 2785.36,
+      "latency_max_ms": 7223.0,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 7223.0,
+          "output": "सुप्रभात। अज॒ कीअं आहियो?"
+        },
+        {
+          "repeat": 2,
+          "latency_ms": 2785.36,
+          "output": "सुप्रभात। अज॒ कीअं आहियो?"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "sindhi_deva",
+      "language_name": "Sindhi (Devanagari)",
+      "source_language": "sindhi_deva",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 5012.53,
+      "latency_min_ms": 5012.53,
+      "latency_max_ms": 5012.53,
+      "outputs": [
+        {
+          "repeat": 1,
+          "latency_ms": 5012.53,
+          "output": "good morning. how are you today"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "provider": "runpod_indictrans2",
+      "language": "sindhi_deva",
+      "language_name": "Sindhi (Devanagari)",
+      "source_language": "sindhi_deva",
+      "target_language": "english",
+      "status": "WORKING",
+      "success_count": 1,
+      "attempt_count": 1,
+      "latency_median_ms": 2667.87,
+      "latency_min_ms": 2667.87,
+      "latency_max_ms": 2667.87,
+      "outputs": [
+        {
+          "repeat": 2,
+          "latency_ms": 2667.87,
+          "output": "good morning. how are you today"
+        }
+      ],
+      "errors": []
+    }
+  ],
+  "capability_summary": {
+    "local_indictrans2": {
+      "WORKING": 75
+    },
+    "runpod_indictrans2": {
+      "WORKING": 75
+    }
+  },
+  "quality_results": [],
+  "quality_summary": {},
+  "safeguards": [
+    "No production code or registry changes",
+    "Tai Khamti RAG excluded",
+    "Gondi excluded",
+    "RunPod has no local fallback",
+    "Quality metrics require human interpretation"
+  ]
+}

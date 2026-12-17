@@ -23,6 +23,18 @@ class Collections:
         return mongodb.database.logs
 
     @property
+    def user_memories(self):
+        if mongodb.database is None:
+            raise RuntimeError("MongoDB is not connected")
+        return mongodb.database["user_memories"]
+
+    @property
+    def conversation_summaries(self):
+        if mongodb.database is None:
+            raise RuntimeError("MongoDB is not connected")
+        return mongodb.database["conversation_summaries"]
+
+    @property
     def website_builder_projects(self):
         if mongodb.database is None:
             raise RuntimeError("MongoDB is not connected")

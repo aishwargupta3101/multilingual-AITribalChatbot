@@ -48,13 +48,14 @@ class SessionRepository:
         result = await collections.sessions.delete_one(
             {"session_id": session_id, "user_id": str(user_id)}
         )
-        # Delete associated user-owned chat/document metadata only after
-        # matching an owned session.
         if result.deleted_count:
             await collections.chat_history.delete_many(
                 {"session_id": session_id, "user_id": str(user_id)}
             )
             await collections.documents.delete_many(
+                {"session_id": session_id, "user_id": str(user_id)}
+            )
+            await collections.conversation_summaries.delete_one(
                 {"session_id": session_id, "user_id": str(user_id)}
             )
         return result.deleted_count

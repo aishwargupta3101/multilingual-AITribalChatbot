@@ -1,0 +1,12 @@
+{
+  "source_language": "english",
+  "target_language": "hindi",
+  "source_text": "Original sentence to translate.",
+  "reference_translation": "Human-approved reference translation.",
+  "candidate_translation": "Output produced by the system under evaluation.",
+  "review_status": "reviewed",
+  "reviewer": "reviewer identifier or role",
+  "language_variety": "Optional language variety/script label",
+  "model": "Optional model/provider identifier",
+  "notes": "Optional reviewer notes"
+}

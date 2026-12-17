@@ -1,0 +1,12 @@
+{
+  "_comment": "Template only. Do not mark approved until a qualified reviewer has inspected the actual evaluation dataset and report.",
+  "english->hindi": {
+    "approved": false,
+    "reviewed_examples": 0,
+    "reviewer": "",
+    "dataset_version": "",
+    "evaluation_report": "",
+    "review_date": "",
+    "notes": ""
+  }
+}

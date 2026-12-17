@@ -1,4 +1,3 @@
-
 import os
 import tempfile
 import uuid
@@ -16,11 +15,21 @@ router = APIRouter(
     prefix="/api/v1/speech",
     tags=["Speech"]
 )
+
+# Keep aligned with formats accepted by Faster-Whisper/FFmpeg.
+ALLOWED_AUDIO_EXTENSIONS = {
+    ".wav", ".mp3", ".m4a", ".mp4", ".mpeg", ".mpga",
+    ".ogg", ".oga", ".webm", ".flac", ".wma"
+}
+MAX_AUDIO_UPLOAD_BYTES = 25 * 1024 * 1024
+AUDIO_READ_CHUNK_BYTES = 1024 * 1024
+
 SUPPORTED_RESPONSE_LANGUAGES = {
     "english", "hindi", "manipuri", "assamese", "bengali",
     "gujarati", "kannada", "malayalam", "marathi", "nepali",
     "punjabi", "sanskrit", "tamil", "telugu", "urdu",
 }
+
 
 def normalize_stt_language(language: str) -> str:
     """Normalize and validate a language used for speech recognition."""
@@ -54,33 +63,57 @@ def normalize_response_language(language: str) -> str:
 
 
 async def save_temp_audio(audio: UploadFile) -> str:
-    """Save uploaded audio to a temporary file."""
-    suffix = Path(audio.filename or "audio.wav").suffix or ".wav"
+    """Stream an uploaded audio file to a bounded temporary file."""
+    original_name = Path(audio.filename or "audio.wav").name
+    suffix = Path(original_name).suffix.lower() or ".wav"
 
-    audio_bytes = await audio.read()
-
-    if not audio_bytes:
+    if suffix not in ALLOWED_AUDIO_EXTENSIONS:
         raise HTTPException(
-            status_code=400,
-            detail="Audio file is empty."
+            status_code=415,
+            detail=(
+                f"Unsupported audio format: {suffix}. "
+                f"Allowed formats: {', '.join(sorted(ALLOWED_AUDIO_EXTENSIONS))}"
+            )
         )
 
     temp_path = None
+    total_bytes = 0
 
     try:
-        with tempfile.NamedTemporaryFile(
-            delete=False,
-            suffix=suffix
-        ) as temp:
-            temp.write(audio_bytes)
+        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as temp:
             temp_path = temp.name
+
+            while True:
+                chunk = await audio.read(AUDIO_READ_CHUNK_BYTES)
+                if not chunk:
+                    break
+
+                total_bytes += len(chunk)
+                if total_bytes > MAX_AUDIO_UPLOAD_BYTES:
+                    raise HTTPException(
+                        status_code=413,
+                        detail=(
+                            f"Audio file exceeds the {MAX_AUDIO_UPLOAD_BYTES // (1024 * 1024)} MB limit."
+                        )
+                    )
+
+                temp.write(chunk)
+
+        if total_bytes == 0:
+            raise HTTPException(
+                status_code=400,
+                detail="Audio file is empty."
+            )
 
         return temp_path
 
+    except HTTPException:
+        if temp_path and os.path.exists(temp_path):
+            os.remove(temp_path)
+        raise
     except OSError as exc:
         if temp_path and os.path.exists(temp_path):
             os.remove(temp_path)
-
         raise HTTPException(
             status_code=500,
             detail="Unable to save uploaded audio."
@@ -90,7 +123,7 @@ async def save_temp_audio(audio: UploadFile) -> str:
 def cleanup_temp_audio(temp_path: str) -> None:
     """Remove temporary audio files safely."""
     try:
-        if os.path.exists(temp_path):
+        if temp_path and os.path.exists(temp_path):
             os.remove(temp_path)
     except OSError:
         pass
@@ -110,9 +143,7 @@ async def speech_to_text(
             audio_path=temp_path,
             language=language
         )
-
         return result
-
     finally:
         cleanup_temp_audio(temp_path)
 
@@ -132,7 +163,6 @@ async def speech_translate(
     """
     input_language = normalize_stt_language(input_language)
     response_language = normalize_response_language(response_language)
-
     temp_path = await save_temp_audio(audio)
 
     try:
@@ -150,18 +180,12 @@ async def speech_translate(
         if not transcription.get("success"):
             return {
                 "success": False,
-                "error": transcription.get(
-                    "error",
-                    "Speech recognition failed."
-                ),
+                "error": transcription.get("error", "Speech recognition failed."),
                 "transcription": "",
                 "translated_text": ""
             }
 
-        original_text = str(
-            transcription.get("text") or ""
-        ).strip()
-
+        original_text = str(transcription.get("text") or "").strip()
         if not original_text:
             return {
                 "success": False,
@@ -169,6 +193,7 @@ async def speech_translate(
                 "transcription": "",
                 "translated_text": ""
             }
+
         if input_language == "english":
             question_for_chat = original_text
         else:
@@ -177,6 +202,7 @@ async def speech_translate(
                 source_language=input_language,
                 target_language="english"
             )
+
         question_for_chat = str(question_for_chat or "").strip()
         if not question_for_chat:
             return {
@@ -200,14 +226,13 @@ async def speech_translate(
                 status_code=500,
                 detail="The chatbot returned an invalid response."
             )
+
         chat_data = chat_result.get("data")
         if not isinstance(chat_data, dict):
             chat_data = chat_result
 
         answer = str(
-            chat_data.get("answer")
-            or chat_data.get("response")
-            or ""
+            chat_data.get("answer") or chat_data.get("response") or ""
         ).strip()
 
         if chat_result.get("success") is False or not answer:

@@ -13,8 +13,6 @@ from backend.llm.client_factory import llm
 from backend.llm.prompt import SYSTEM_PROMPT
 from backend.config.logger import logger
 
-# Keep enough recent turns for follow-up questions without sending an unbounded
-# transcript to every model request.
 MAX_HISTORY_MESSAGES = 16
 MAX_HISTORY_CHARS = 14_000
 MAX_SINGLE_MESSAGE_CHARS = 6_000
@@ -37,61 +35,21 @@ def _content_to_text(value: Any) -> str:
 
 
 def _task_guidance(latest_user_message: str) -> str:
-    """Add lightweight task-specific guidance without another model call."""
-    text = (latest_user_message or "").lower()
-
-    groups = (
-        (
-            "debugging",
-            ("traceback", "exception", "error", "not working", "bug", "debug", "fails"),
-            "Troubleshoot systematically: identify the likely cause, explain the evidence, "
-            "give the smallest safe fix, and include a verification step.",
-        ),
-        (
-            "coding",
-            ("write code", "implement", "build", "function", "class ", "program", "script", "api"),
-            "For code tasks, provide complete and internally consistent code. Respect the "
-            "existing stack and constraints. Include edge cases and tests where useful.",
-        ),
-        (
-            "mathematics",
-            ("calculate", "solve", "equation", "integral", "derivative", "probability", "matrix"),
-            "For mathematical tasks, show the relevant formula, substitutions, units, "
-            "important intermediate calculations, and a checked final result.",
-        ),
-        (
-            "architecture",
-            ("architecture", "system design", "scalable", "microservice", "database design"),
-            "For architecture tasks, state assumptions, compare viable options, explain "
-            "trade-offs, and recommend a design that satisfies the stated constraints.",
-        ),
-        (
-            "research",
-            ("research", "literature review", "paper", "study", "evidence", "citation"),
-            "For research tasks, separate supported evidence from interpretation, identify "
-            "gaps, and never fabricate sources or citations.",
-        ),
-        (
-            "explanation",
-            ("explain", "how does", "what is", "difference between", "teach me"),
-            "For explanation tasks, start with the core idea, then build from fundamentals "
-            "to details with a practical example when useful.",
-        ),
+    """Add focused task guidance without another model call."""
+    text=(latest_user_message or "").lower()
+    groups=(
+        ("debugging",("traceback","exception","error","not working","bug","debug","fails","crash","stack trace","fix this"),"Diagnose from the supplied evidence, identify the likely root cause, give the smallest safe fix, and provide exact verification steps. Do not invent unseen files or claim execution."),
+        ("coding",("write code","implement","build","function","class ","program","script","api","create a project","make a website","develop","refactor","optimize this code","complete code","frontend","backend","database schema","dockerfile","unit test"),"Provide complete, compact, internally consistent code in the requested stack. Include required imports, validation, error handling, edge cases, integration details, and tests. Preserve existing interfaces and features."),
+        ("code_review",("review this code","review my code","code review","security review","find bugs","check this code"),"Review systematically. List confirmed bugs and risks first with severity and evidence, then optional improvements. Give precise file/line references only when available and provide corrected code for important findings."),
+        ("project_build",("full project","complete project","from scratch","end to end","multi file","multiple files","project structure","folder structure","system design"),"For project work, define assumptions, architecture, file tree, dependencies, configuration, complete contents for every required file, setup/run commands, tests, and acceptance criteria. Split very large work into safe phases without omitting essential integration."),
+        ("mathematics",("calculate","solve","equation","integral","derivative","probability","matrix"),"Show the relevant formula, substitutions, units, important intermediate calculations, and a checked final result."),
+        ("architecture",("architecture","system design","scalable","microservice","database design"),"State assumptions, compare viable options, explain trade-offs, and recommend a design that satisfies the constraints."),
+        ("research",("research","literature review","paper","study","evidence","citation"),"Separate supported evidence from interpretation, identify gaps, and never fabricate sources or citations."),
+        ("explanation", ("explain", "how does", "what is", "difference between", "teach me"),
+         "Choose the response structure and depth that best fit the explanation. Start with the core idea, then build from fundamentals to details with a practical example when useful."),
     )
-
-    matches = [
-        (name, instruction)
-        for name, keywords, instruction in groups
-        if any(keyword in text for keyword in keywords)
-    ]
-    if not matches:
-        return (
-            "Select the response structure and depth that best fit the user's request. "
-            "Be direct, complete, and practical."
-        )
-
-    # Debugging/coding/math guidance can coexist, but avoid a long prompt.
-    return "\n".join(f"- {instruction}" for _, instruction in matches[:3])
+    matches=[instruction for _,keywords,instruction in groups if any(keyword in text for keyword in keywords)]
+    return "\\n".join(f"- {instruction}" for instruction in matches[:4]) if matches else "Select the response structure and depth that best fit the request. Be direct, complete, and practical."
 
 
 class LlamaService:

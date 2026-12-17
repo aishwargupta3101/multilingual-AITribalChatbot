@@ -14,6 +14,7 @@ from backend.middleware import (
     TimerMiddleware,
     RequestIDMiddleware
 )
+from backend.translation.capability_router import router as translation_capability_router
 from backend.project_builder.router import router as website_builder_router
 from backend.routes.presentation_router import router as presentation_router
 from backend.routes.education_router import router as education_router
@@ -28,6 +29,10 @@ from backend.exceptions import (
     tribal_exception_handler,
     generic_exception_handler,
 )
+from backend.speech.voice_capability_router import (
+    router as voice_capability_router,
+)
+
 from backend.tribal_languages.santali_onnx_router import router as santali_onnx_stt_router
 from backend.speech.speech_router import router as speech_router
 from backend.tts.tts_router import router as tts_router
@@ -63,6 +68,12 @@ app.include_router(
     prefix="/api/v1",
 )
 app.include_router(api_router)
+from backend.speech.voice_capability_router import (
+    router as voice_capability_router,
+)
+
+app.include_router(voice_capability_router)
+app.include_router(translation_capability_router)
 app.include_router(auth_router)
 app.include_router(translation_router)
 app.include_router(speech_router)

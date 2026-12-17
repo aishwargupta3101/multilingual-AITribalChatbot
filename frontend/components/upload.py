@@ -39,6 +39,44 @@ def _html(content: str) -> None:
     st.markdown(content, unsafe_allow_html=True)
 
 
+def _render_document_sources(sources) -> None:
+    """Render only source locations returned by the document RAG API."""
+    if not isinstance(sources, list) or not sources:
+        return
+
+    valid_sources = [item for item in sources if isinstance(item, dict)]
+    if not valid_sources:
+        return
+
+    with st.expander(f"📚 Sources and document locations ({len(valid_sources)})", expanded=False):
+        for index, source in enumerate(valid_sources, start=1):
+            name = str(source.get("source") or "Uploaded document")
+            chunk = source.get("chunk", source.get("chunk_index"))
+            details = []
+            for key, label in (
+                ("page_number", "Page"),
+                ("slide_number", "Slide"),
+                ("sheet_name", "Sheet"),
+                ("section", "Section"),
+                ("subsection", "Subsection"),
+                ("table_name", "Table"),
+            ):
+                value = source.get(key)
+                if value not in (None, ""):
+                    details.append(f"{label}: {value}")
+            if chunk not in (None, ""):
+                details.append(f"Chunk: {chunk}")
+            category = source.get("category")
+            if category not in (None, "", "Unknown"):
+                details.append(f"Category: {category}")
+
+            st.markdown(f"**{index}. {html.escape(name)}**")
+            if details:
+                st.caption(" · ".join(html.escape(str(value)) for value in details))
+            else:
+                st.caption("Source retrieved; no page, slide, or sheet location was provided.")
+
+
 def _render_document_styles() -> None:
     """High-contrast, theme-aware styles scoped to the document workspace."""
     theme_base = "light"  # Documents Studio always uses a light, high-contrast palette.
@@ -1070,13 +1108,13 @@ def _render_translation() -> None:
     with st.container(key="doc_translation_panel"):
         _html(
             '<div class="doc-translate-panel-title">📄 1. Choose your document</div>'
-            '<div class="doc-translate-help">PDF, DOCX or TXT · Upload once, then choose the languages.</div>'
+            '<div class="doc-translate-help">PDF, DOCX, TXT, XLSX, PPTX or image files · Upload once, then choose the languages.</div>'
         )
         translation_file = st.file_uploader(
             "Choose a document to translate",
-            type=["pdf", "docx", "txt"],
+            type=["pdf", "docx", "txt", "xlsx", "pptx", "png", "jpg", "jpeg", "tif", "tiff", "bmp", "webp"],
             key="document_translation_uploader",
-            help="Supported formats: PDF, DOCX, and TXT.",
+            help="Supported formats: PDF, DOCX, TXT, XLSX, PPTX, PNG, JPG, TIFF, BMP, and WEBP.",
         )
 
         if translation_file:
@@ -1408,16 +1446,16 @@ def _render_knowledge_upload(language: str, language_name: str) -> None:
     with st.container(key="doc_knowledge_panel"):
         st.markdown(
             '<div class="doc-workspace-step">📚 1. Choose a knowledge document</div>'
-            '<div class="doc-workspace-help">PDF, DOCX or TXT · Select material you are allowed to share. '
+            '<div class="doc-workspace-help">PDF, DOCX, TXT, XLSX, PPTX or image files · Select material you are allowed to share. '
             f'The selected knowledge language is <strong>{html.escape(language_name)}</strong>.</div>',
             unsafe_allow_html=True,
         )
 
         uploaded_file = st.file_uploader(
             "Choose a knowledge document",
-            type=["pdf", "docx", "txt"],
+            type=["pdf", "docx", "txt", "xlsx", "pptx", "png", "jpg", "jpeg", "tif", "tiff", "bmp", "webp"],
             key="knowledge_document_uploader",
-            help="PDF, DOCX and TXT files are supported.",
+            help="Supported formats: PDF, DOCX, TXT, XLSX, PPTX, PNG, JPG, TIFF, BMP, and WEBP.",
         )
 
         _render_matching_document_uploader_style()
@@ -2005,12 +2043,12 @@ def _render_document_chat() -> None:
 
     with st.container(key="doc_upload_panel"):
         st.markdown('<div class="doc-workspace-step">📄 1. Choose your document</div>', unsafe_allow_html=True)
-        st.markdown('<div class="doc-workspace-help">PDF, DOCX or TXT · Maximum 200 MB · Upload once, then ask questions about its content.</div>', unsafe_allow_html=True)
+        st.markdown('<div class="doc-workspace-help">PDF, DOCX, TXT, XLSX, PPTX or image files · Upload once, then ask questions about its content.</div>', unsafe_allow_html=True)
         uploaded = st.file_uploader(
             "Choose a file",
-            type=["pdf", "docx", "txt"],
+            type=["pdf", "docx", "txt", "xlsx", "pptx", "png", "jpg", "jpeg", "tif", "tiff", "bmp", "webp"],
             key="document_chat_uploader",
-            help="Supported formats: PDF, DOCX and TXT.",
+            help="Supported formats: PDF, DOCX, TXT, XLSX, PPTX, PNG, JPG, TIFF, BMP, and WEBP.",
         )
 
         _render_matching_document_uploader_style()
@@ -2204,6 +2242,8 @@ def _render_document_chat() -> None:
     for message in st.session_state["document_chat_messages"]:
         with st.chat_message(message["role"]):
             st.markdown(message["content"])
+            if message.get("role") == "assistant":
+                _render_document_sources(message.get("sources", []))
 
     question = st.chat_input("Ask a question about your document…", key="document_chat_input")
     pending = st.session_state.pop("document_chat_pending_question", None)
@@ -2233,12 +2273,16 @@ def _render_document_chat() -> None:
                     failed = result.get("success") is False or (
                         isinstance(payload, dict) and payload.get("success") is False
                     )
+                    sources = payload.get("sources", []) if isinstance(payload, dict) else []
+                    if not isinstance(sources, list):
+                        sources = []
                     if failed:
                         st.error(str(result.get("error") or answer))
                     else:
                         st.markdown(str(answer))
+                        _render_document_sources(sources)
                     st.session_state["document_chat_messages"].append(
-                        {"role": "assistant", "content": str(answer)}
+                        {"role": "assistant", "content": str(answer), "sources": sources}
                     )
                 except Exception as exc:
                     error_message = f"Document chat failed: {exc}"

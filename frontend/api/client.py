@@ -16,6 +16,74 @@ class APIClient:
 
 
     @staticmethod
+    def voice_conversation(
+        audio_bytes,
+        input_language="english",
+        response_language="english",
+        session_id="",
+    ):
+        """Run one voice turn through STT, translation and the existing chat session."""
+        if not audio_bytes:
+            return {
+                "success": False,
+                "stage": "upload",
+                "error": "Recording is empty.",
+            }
+
+        language = (input_language or "english").strip().lower()
+        if language == "manipuri_mtei":
+            language = "manipuri"
+
+        try:
+            response = requests.post(
+                f"{BASE_URL}/api/v1/voice/conversation",
+                files={
+                    "audio": (
+                        "voice_recording.wav",
+                        audio_bytes,
+                        "audio/wav",
+                    )
+                },
+                data={
+                    "input_language": language,
+                    "response_language": (
+                        response_language or "english"
+                    ).strip().lower(),
+                    "session_id": session_id or "",
+                },
+                timeout=300,
+            )
+            response.raise_for_status()
+            result = response.json()
+            if isinstance(result, dict):
+                return result
+            return {
+                "success": False,
+                "stage": "response",
+                "error": "Invalid voice response.",
+            }
+
+        except requests.HTTPError as exc:
+            detail = (
+                exc.response.text[:1000]
+                if exc.response is not None
+                else str(exc)
+            )
+            logger.exception("Voice conversation HTTP request failed.")
+            return {
+                "success": False,
+                "stage": "request",
+                "error": detail,
+            }
+        except (requests.RequestException, ValueError) as exc:
+            logger.exception("Voice conversation request failed.")
+            return {
+                "success": False,
+                "stage": "request",
+                "error": str(exc),
+            }
+
+    @staticmethod
     def upload_audio(endpoint, audio_path, language="english"):
         """Upload audio for speech recognition."""
         try:

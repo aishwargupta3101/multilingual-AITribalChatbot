@@ -18,7 +18,19 @@ import httpx
 
 
 class StandaloneHTMLGenerationError(RuntimeError):
-    """Raised when standalone HTML generation fails."""
+    """Raised when standalone HTML generation fails, optionally retaining a draft."""
+
+    def __init__(self, message: str, *, partial_html: str = "",
+                 retry_after_seconds: float | None = None,
+                 stage: str | None = None) -> None:
+        super().__init__(message)
+        self.partial_html = partial_html
+        self.retry_after_seconds = retry_after_seconds
+        self.stage = stage
+
+
+class GroqRateLimitError(StandaloneHTMLGenerationError):
+    """Raised when Groq rate limits a request and a safe retry is not possible."""
 
 
 GROQ_API_BASE = os.getenv(
@@ -41,8 +53,12 @@ GROQ_WEBSITE_MAX_COMPLETION_TOKENS = max(
 GROQ_WEBSITE_CONTINUATION_MAX_COMPLETION_TOKENS = max(
     500, min(1800, int(os.getenv("GROQ_WEBSITE_CONTINUATION_MAX_COMPLETION_TOKENS", "1500")))
 )
+# Preserve the original full-quality generation prompt and recover truncated
+# HTML by continuing the same document in bounded, low-context chunks.
+# Two continuations are enabled by default; set the environment variable to 0
+# to restore strict one-request mode, or 1-4 to control the recovery budget.
 GROQ_WEBSITE_MAX_CONTINUATIONS = max(
-    1, min(4, int(os.getenv("GROQ_WEBSITE_MAX_CONTINUATIONS", "3")))
+    0, min(4, int(os.getenv("GROQ_WEBSITE_MAX_CONTINUATIONS", "2")))
 )
 GROQ_WEBSITE_REPAIR_MAX_COMPLETION_TOKENS = max(
     500, min(1500, int(os.getenv("GROQ_WEBSITE_REPAIR_MAX_COMPLETION_TOKENS", "1200")))
@@ -78,21 +94,29 @@ def _get_api_key() -> str:
     return key
 
 
-def _retry_after_seconds(response: httpx.Response, attempt: int) -> float:
-    """Read Groq's retry guidance, falling back to bounded exponential backoff."""
+def _retry_after_seconds(response: httpx.Response, attempt: int) -> float | None:
+    """Return the longest provider reset hint; never shorten a required wait."""
+    from datetime import datetime, timezone
+    from email.utils import parsedate_to_datetime
+
     candidates = [
         response.headers.get("retry-after", ""),
         response.headers.get("x-ratelimit-reset-tokens", ""),
+        response.headers.get("x-ratelimit-reset-requests", ""),
     ]
     try:
         body = response.json()
         message = ((body.get("error") or {}).get("message") or "") if isinstance(body, dict) else ""
     except ValueError:
         message = response.text or ""
-    match = re.search(r"try again in\s+(\d+(?:\.\d+)?)\s*s", message, flags=re.I)
-    if match:
-        candidates.append(match.group(1))
+    match = re.search(
+        r"try again in\s+(?:(\d+(?:\.\d+)?)\s*m)?\s*(?:(\d+(?:\.\d+)?)\s*s)?",
+        message, flags=re.I,
+    )
+    if match and (match.group(1) or match.group(2)):
+        candidates.append(str(float(match.group(1) or 0) * 60 + float(match.group(2) or 0)))
 
+    parsed: list[float] = []
     for candidate in candidates:
         value = str(candidate or "").strip().lower()
         if not value:
@@ -101,11 +125,18 @@ def _retry_after_seconds(response: httpx.Response, attempt: int) -> float:
         if duration:
             amount = float(duration.group(1))
             unit = duration.group(2) or "s"
-            seconds = amount / 1000 if unit == "ms" else amount * 60 if unit == "m" else amount
-            # A small cushion avoids retrying at the exact token-window boundary.
-            return min(45.0, max(1.0, seconds + 0.35))
-
-    return min(20.0, 1.5 * (2 ** attempt))
+            parsed.append(amount / 1000 if unit == "ms" else amount * 60 if unit == "m" else amount)
+            continue
+        try:
+            reset_at = parsedate_to_datetime(str(candidate))
+            if reset_at.tzinfo is None:
+                reset_at = reset_at.replace(tzinfo=timezone.utc)
+            parsed.append(max(0.0, (reset_at - datetime.now(timezone.utc)).total_seconds()))
+        except (TypeError, ValueError, OverflowError):
+            continue
+    if not parsed:
+        return None
+    return max(1.0, max(parsed) + 0.5)
 
 
 async def _post_groq_chat_completion(
@@ -115,34 +146,35 @@ async def _post_groq_chat_completion(
     *,
     stage: str,
 ) -> httpx.Response:
-    """Call Groq and automatically honour 429 Retry-After guidance."""
+    """Retry a 429 only when its reported reset fits the configured wait budget."""
     url = f"{GROQ_API_BASE}/chat/completions"
+    max_wait = max(0.0, float(os.getenv("GROQ_RATE_LIMIT_MAX_WAIT_SECONDS", "75")))
     for attempt in range(GROQ_RATE_LIMIT_MAX_RETRIES + 1):
-        response = await client.post(
-            url,
-            headers=headers,
-            json=payload,
-            timeout=GROQ_WEBSITE_TIMEOUT,
-        )
+        response = await client.post(url, headers=headers, json=payload, timeout=GROQ_WEBSITE_TIMEOUT)
         if response.status_code != 429:
             response.raise_for_status()
             return response
-        if attempt >= GROQ_RATE_LIMIT_MAX_RETRIES:
-            response.raise_for_status()
-
         delay = _retry_after_seconds(response, attempt)
+        try:
+            body = response.json()
+            provider_message = ((body.get("error") or {}).get("message") or "") if isinstance(body, dict) else ""
+        except ValueError:
+            provider_message = response.text or ""
+        provider_message = str(provider_message).strip()[:500]
+        if delay is None or delay > max_wait or attempt >= GROQ_RATE_LIMIT_MAX_RETRIES:
+            wait_text = f"{delay:.2f} seconds" if delay is not None else "not provided by the provider"
+            raise GroqRateLimitError(
+                f"Groq rate-limited {stage}. Required reset wait: {wait_text}. "
+                f"Automatic retry limit: {max_wait:.0f} seconds. "
+                f"Provider message: {provider_message or 'No message supplied.'}",
+                retry_after_seconds=delay, stage=stage,
+            )
         logger.warning(
-            "Groq rate limit reached during %s (attempt %d/%d). Retrying in %.2f seconds.",
-            stage,
-            attempt + 1,
-            GROQ_RATE_LIMIT_MAX_RETRIES + 1,
-            delay,
+            "Groq rate limit reached during %s (attempt %d/%d). Respecting provider reset; retrying in %.2f seconds.",
+            stage, attempt + 1, GROQ_RATE_LIMIT_MAX_RETRIES + 1, delay,
         )
         await asyncio.sleep(delay)
-
-    raise StandaloneHTMLGenerationError(
-        f"Groq rate limit prevented {stage}; retry the request after the token window resets."
-    )
+    raise GroqRateLimitError(f"Groq rate limit prevented {stage}; retry after the provider reset.", stage=stage)
 
 
 
@@ -1463,6 +1495,24 @@ async def _generate_html_with_continuations(
     message = choice.get("message") or {}
     content = _visible_message_content(message)
     finish_reason = str(choice.get("finish_reason") or "unknown")
+    usage = data.get("usage") or {}
+    prompt_tokens = usage.get("prompt_tokens")
+    completion_tokens = usage.get("completion_tokens")
+    total_tokens = usage.get("total_tokens")
+
+    # Log provider-side diagnostics for both successful and incomplete responses.
+    # This is observability only: it does not trigger another Groq request.
+    logger.info(
+        "Groq initial website generation diagnostics | "
+        "model=%s | finish_reason=%s | prompt_tokens=%s | "
+        "completion_tokens=%s | total_tokens=%s | html_chars=%d",
+        GROQ_WEBSITE_MODEL,
+        finish_reason,
+        prompt_tokens,
+        completion_tokens,
+        total_tokens,
+        len(content),
+    )
     if not content:
         reasoning_chars = len(str(message.get("reasoning") or ""))
         refusal = str(message.get("refusal") or "").strip()
@@ -1484,6 +1534,26 @@ async def _generate_html_with_continuations(
     continuations = 0
     empty_retries = 0
     use_compact_retry = False
+    if GROQ_WEBSITE_MAX_CONTINUATIONS == 0:
+        diagnostic_detail = (
+            f"finish_reason={finish_reason}, "
+            f"prompt_tokens={prompt_tokens if prompt_tokens is not None else 'unreported'}, "
+            f"completion_tokens={completion_tokens if completion_tokens is not None else 'unreported'}, "
+            f"total_tokens={total_tokens if total_tokens is not None else 'unreported'}, "
+            f"html_chars={len(content)}"
+        )
+        logger.warning(
+            "Groq initial website response was incomplete; no continuation configured | %s",
+            diagnostic_detail,
+        )
+        raise StandaloneHTMLGenerationError(
+            "Groq's first response did not contain a complete HTML document. "
+            "No continuation request was made, to preserve the one-request token budget. "
+            f"Provider diagnostics: {diagnostic_detail}. "
+            "If finish_reason is 'length', the response likely hit its completion-token limit; "
+            "if it is 'stop', the model ended without completing the document. "
+            "Reduce the requested page/features scope before increasing token limits."
+        )
     while continuations < GROQ_WEBSITE_MAX_CONTINUATIONS:
         if len(html) >= MAX_HTML_CHARS:
             raise StandaloneHTMLGenerationError(
@@ -1531,14 +1601,25 @@ async def _generate_html_with_continuations(
             "reasoning_effort": GROQ_WEBSITE_REASONING_EFFORT,
             "stream": False,
         }
-        response = await _post_groq_chat_completion(
-            client, headers, continuation_payload, stage=stage
-        )
+        try:
+            response = await _post_groq_chat_completion(
+                client, headers, continuation_payload, stage=stage
+            )
+        except StandaloneHTMLGenerationError as exc:
+            exc.partial_html = html
+            exc.stage = stage
+            raise
+        except httpx.HTTPError as exc:
+            raise StandaloneHTMLGenerationError(
+                f"Groq continuation failed during {stage}: {type(exc).__name__}.",
+                partial_html=html, stage=stage,
+            ) from exc
         data = response.json()
         choices = data.get("choices") or []
         if not choices:
             raise StandaloneHTMLGenerationError(
-                f"Groq returned no choices during {stage}."
+                f"Groq returned no choices during {stage}.",
+                partial_html=html, stage=stage,
             )
         choice = choices[0]
         message = choice.get("message") or {}
@@ -1632,9 +1713,6 @@ async def generate_standalone_html(
             html, continuation_count, final_finish_reason = await _generate_html_with_continuations(
                 client, headers, payload, blueprint, required_routes
             )
-            # Deterministically repair route attributes and history wiring before
-            # spending another provider call. Normalize again after model repair,
-            # because a quality pass can accidentally reintroduce mixed markers.
             html = _normalize_mult_page_navigation(html, required_routes, blueprint, image_assets)
             issues_before = _static_quality_audit(html, image_assets, required_routes)
             repair_used = False
@@ -1711,6 +1789,8 @@ async def generate_standalone_html(
             "max_completion_tokens": GROQ_WEBSITE_MAX_COMPLETION_TOKENS,
             "continuation_max_completion_tokens": GROQ_WEBSITE_CONTINUATION_MAX_COMPLETION_TOKENS,
             "continuations_used": continuation_count,
+            "continuations_enabled": GROQ_WEBSITE_MAX_CONTINUATIONS > 0,
+            "single_request_default": GROQ_WEBSITE_MAX_CONTINUATIONS == 0,
             "final_finish_reason": final_finish_reason,
             "rate_limit_retries": GROQ_RATE_LIMIT_MAX_RETRIES,
             "reasoning_effort": GROQ_WEBSITE_REASONING_EFFORT,

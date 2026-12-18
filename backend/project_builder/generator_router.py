@@ -23,7 +23,12 @@ from backend.project_builder.code_generator import (
     revise_source_file,
 )
 from backend.project_builder.code_validator import validate_generated_files
+from backend.project_builder.code_repair import repair_invalid_generated_files
+from backend.project_builder.project_quality import validate_project_completeness
+from backend.project_builder.generation_quality import audit_generation_coverage
+from backend.project_builder.website_functional_audit import audit_generated_project
 from backend.project_builder.standalone_html_generator import (
+    GroqRateLimitError,
     StandaloneHTMLGenerationError,
     generate_standalone_html,
 )
@@ -57,8 +62,6 @@ class GenerateProjectRequest(BaseModel):
         default="",
         max_length=12000,
     )
-    # Business Website can use a single self-contained frontend or a complete
-    # multi-file application. Full-Stack remains multi-file by design.
     output_format: Literal["single_html", "multi_file"] | None = None
 
 
@@ -91,6 +94,25 @@ def _user_id(user: dict) -> str:
         )
 
     return str(value)
+
+
+
+def _should_attempt_ai_repair(result: dict) -> bool:
+    """Keep Groq standalone generation one-shot; retain existing repair for other providers."""
+    provider = str((result or {}).get("provider") or "").strip().lower()
+    return provider not in {"groq_standalone", "groq", "standalone_html"}
+
+
+def _resolved_output_format(result: dict, request: GenerateProjectRequest) -> str:
+    """Resolve the actual generated format, preserving legacy request defaults."""
+    value = result.get("output_format")
+    if value in {"single_html", "multi_file"}:
+        return value
+
+    if request.output_format in {"single_html", "multi_file"}:
+        return request.output_format
+
+    return "single_html" if request.blueprint.builder_mode == "quick" else "multi_file"
 async def _generate_project_with_provider(
     blueprint: dict,
     additional_instructions: str,
@@ -162,15 +184,39 @@ async def _generate_project_with_provider(
                 result["single_file"] = True
                 result["output_format"] = "single_html"
                 return result
+            except GroqRateLimitError as exc:
+                logger.warning(
+                    "GROQ WEBSITE GENERATION RATE-LIMITED | stage=%s | partial_chars=%d | retry_after=%s",
+                    exc.stage, len(exc.partial_html or ""), exc.retry_after_seconds,
+                )
+                raise HTTPException(
+                    status_code=429,
+                    detail={
+                        "message": str(exc),
+                        "stage": exc.stage,
+                        "retry_after_seconds": exc.retry_after_seconds,
+                        "partial_html": exc.partial_html or None,
+                        "partial_html_chars": len(exc.partial_html or ""),
+                        "recoverable": bool(exc.partial_html),
+                    },
+                ) from exc
             except StandaloneHTMLGenerationError as exc:
                 logger.exception("GROQ SINGLE-FILE WEBSITE GENERATION FAILED")
+                if exc.partial_html:
+                    raise HTTPException(
+                        status_code=503,
+                        detail={
+                            "message": f"Standalone HTML generation stopped before completion: {exc}",
+                            "stage": exc.stage,
+                            "partial_html": exc.partial_html,
+                            "partial_html_chars": len(exc.partial_html),
+                            "recoverable": True,
+                        },
+                    ) from exc
                 raise HTTPException(
                     status_code=502,
                     detail=f"Standalone HTML generation failed: {exc}",
                 ) from exc
-
-        # v0 can still be configured for Quick Website, but its result must
-        # satisfy the same strict one-file contract below.
         if provider != "v0":
             raise HTTPException(
                 status_code=400,
@@ -197,7 +243,7 @@ async def _generate_project_with_provider(
             if not isinstance(generated_files, dict) or not generated_files:
                 raise HTTPException(status_code=502, detail="v0 returned an empty project.")
 
-            normalized_paths = {str(path).replace("\\\\", "/").lower() for path in generated_files}
+            normalized_paths = {str(path).replace("\\", "/").lower() for path in generated_files}
             if resolved_format == "single_html":
                 if len(generated_files) != 1 or normalized_paths != {"index.html"}:
                     raise HTTPException(
@@ -216,13 +262,32 @@ async def _generate_project_with_provider(
                 result["output_format"] = "multi_file"
 
             validation = validate_generated_files(generated_files)
+            repair_report = {
+                "attempted": [],
+                "repaired": [],
+                "failures": [],
+                "scope": "syntax_error_repair_only",
+            }
+            if not validation.get("valid"):
+                generated_files, repair_report = await repair_invalid_generated_files(
+                    generated_files,
+                    validation,
+                    revise_source_file,
+                )
+                validation = validate_generated_files(generated_files)
             if not validation.get("valid"):
                 raise HTTPException(
                     status_code=502,
-                    detail={"message": "v0 generated files, but validation failed.", "validation": validation},
+                    detail={
+                        "message": "v0 generated files did not pass validation after the bounded repair attempt.",
+                        "validation": validation,
+                        "repair": repair_report,
+                    },
                 )
             result["provider"] = "v0"
             result["validation"] = validation
+            result["repair"] = repair_report
+            result["files"] = generated_files
             return result
         except V0APIError as exc:
             logger.exception("V0 WEBSITE GENERATION FAILED")
@@ -287,6 +352,54 @@ async def generate_and_save_project(
         validation = validate_generated_files(
             generated_files
         )
+        repair_report = result.get("repair") or {
+            "attempted": [],
+            "repaired": [],
+            "failures": [],
+            "scope": "syntax_error_repair_only",
+        }
+        if not validation.get("valid") and _should_attempt_ai_repair(result):
+            generated_files, route_repair_report = await repair_invalid_generated_files(
+                generated_files,
+                validation,
+                revise_source_file,
+            )
+            repair_report = route_repair_report
+            validation = validate_generated_files(generated_files)
+        elif not validation.get("valid"):
+            # Groq standalone HTML is deliberately one-shot. Never spend another
+            # model call repairing its output; return the validation diagnostics.
+            repair_report = {
+                "attempted": [],
+                "repaired": [],
+                "failures": [],
+                "scope": "disabled_for_one_shot_groq",
+            }
+        result["files"] = generated_files
+
+        resolved_output_format = _resolved_output_format(result, request)
+        quality = validate_project_completeness(
+            generated_files,
+            resolved_output_format,
+        )
+
+        validation.setdefault("warnings", [])
+        validation.setdefault("errors", [])
+        validation["warnings"].extend(quality.get("warnings", []))
+        validation["errors"].extend(quality.get("errors", []))
+        validation["valid"] = not validation["errors"]
+
+        # Diagnostic-only feature coverage signals; never block saving based on text matches.
+        generation_quality = audit_generation_coverage(
+            request.blueprint.model_dump(),
+            generated_files,
+        )
+
+        # Static functional-readiness audit. Diagnostic only; never blocks saving.
+        functional_audit = audit_generated_project(
+            generated_files,
+            resolved_output_format,
+        )
 
         if not validation.get("valid"):
 
@@ -308,10 +421,6 @@ async def generate_and_save_project(
 
         # Save project metadata. A single-file frontend deliberately does not
         # claim that framework, backend or database source code was generated.
-        resolved_output_format = result.get(
-            "output_format",
-            request.output_format or ("single_html" if request.blueprint.builder_mode == "quick" else "multi_file"),
-        )
         is_single_file = bool(result.get("single_file", resolved_output_format == "single_html"))
         document = {
             "project_id": project_id,
@@ -327,6 +436,9 @@ async def generate_and_save_project(
             "database": "Not included — frontend only" if is_single_file else request.blueprint.database,
 
             "blueprint": request.blueprint.model_dump(),
+            "generation_quality": generation_quality,
+            "functional_audit": functional_audit,
+            "code_repair": repair_report,
 
             "storage_key": project_id,
 
@@ -403,6 +515,9 @@ async def generate_and_save_project(
                 "source_files": source_files,
 
                 "validation": validation,
+                "generation_quality": generation_quality,
+                "functional_audit": functional_audit,
+                "code_repair": repair_report,
             },
         }
 
@@ -535,6 +650,32 @@ async def _require_owned_project(
         )
 
     return project
+
+
+@router.post("/projects/{project_id}/functional-audit")
+async def run_project_functional_audit(
+    project_id: str,
+    user: dict = Depends(get_current_user),
+):
+    """Re-run the diagnostic source audit on the currently saved project files."""
+    project = await _require_owned_project(project_id, _user_id(user))
+    try:
+        paths = list_project_files(project_id)
+        source_files = {
+            path: read_project_file(project_id, path)
+            for path in paths
+        }
+        output_format = project.get("output_format") or (
+            "single_html" if project.get("single_file") else "multi_file"
+        )
+        audit = audit_generated_project(source_files, output_format)
+        return {"status": "success", "project_id": project_id, "functional_audit": audit}
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ProjectStorageError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 @router.put("/projects/{project_id}/files")
 async def save_project_source_file(
     project_id: str,

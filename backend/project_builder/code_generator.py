@@ -18,6 +18,8 @@ from typing import Any
 
 import httpx
 
+from backend.project_builder.generation_design_contract import build_generation_design_contract
+
 DEFAULT_BASE_URL = "http://127.0.0.1:8081/v1"
 DEFAULT_MODEL = "Qwen3-4B"
 MAX_FILE_CHARS = 200_000
@@ -100,10 +102,14 @@ async def _ask(
 
 
 def _base_prompt(blueprint: dict[str, Any], instructions: str, filename: str, language: str) -> str:
+    target = "react_fastapi" if filename in {"src/App.jsx", "src/styles.css", "backend/app/routes.py"} else "html_css_js"
+    design_contract = build_generation_design_contract(blueprint, target=target)
     return f"""Create the COMPLETE contents of `{filename}` for a real project.
 
 PROJECT BLUEPRINT:
 {_brief(blueprint)}
+
+{design_contract}
 
 ADDITIONAL USER INSTRUCTIONS:
 {instructions[:5000] if instructions else 'Follow the blueprint exactly.'}

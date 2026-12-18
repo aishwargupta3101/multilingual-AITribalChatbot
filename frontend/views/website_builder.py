@@ -21,6 +21,7 @@ PROJECT_FILE_URL = f"{PROJECTS_URL}/{{project_id}}/files"
 PROJECT_EDIT_URL = f"{PROJECTS_URL}/{{project_id}}/edit"
 PROJECT_PREVIEW_URL = f"{PROJECTS_URL}/{{project_id}}/preview"
 DOCKER_PREVIEW_URL = f"{PROJECTS_URL}/{{project_id}}/docker-preview"
+FUNCTIONAL_AUDIT_URL = f"{PROJECTS_URL}/{{project_id}}/functional-audit"
 
 
 def apply_design():
@@ -35,7 +36,7 @@ def apply_design():
     .wb-title{font-size:clamp(30px,4vw,43px);font-weight:800;color:#173e29;letter-spacing:-1px}
     .wb-description{color:#607568;font-size:14px;line-height:1.7;margin-top:10px;max-width:700px}
     .wb-icon{font-size:58px;animation:float 4s ease-in-out infinite}
-    .wb-heading{font-size:21px;font-weight:750;color:#173e29;margin:25px 0 5px}
+    .wb-heading{font-size:21px;font-weight:750;color:#173e29;margin:25px 0 5px}\n    [data-testid="stRadio"] [role="radiogroup"]{gap:10px}\n    [data-testid="stRadio"] label{background:#f3f8f4;border:1px solid #dcebe0;border-radius:12px;padding:10px 14px}\n    [data-testid="stRadio"] label:has(input:checked){background:#e4f3e8;border-color:#3c8658}
     .wb-sub{font-size:13px;color:#718278;margin-bottom:16px}
     .wb-card{background:linear-gradient(145deg,#fff,#f0f8f2);border:1px solid #dcebe0;border-radius:18px;padding:20px;min-height:120px;box-shadow:8px 8px 18px #1f4e3110;margin-bottom:12px}
     .wb-card-icon{font-size:28px;margin-bottom:10px}.wb-card-title{font-size:15px;font-weight:750;color:#245b3b}.wb-card-sub{font-size:12px;color:#7b8c80;margin-top:5px}
@@ -302,6 +303,12 @@ def save_project_file(project_id, filename, content):
     )
 
 
+def restore_file_version(project_id, filename, version_id):
+    return _request("POST", f"{PROJECTS_URL}/{project_id}/files/restore", payload={
+        "filename": filename, "version_id": version_id,
+    }, timeout=60)
+
+
 def request_ai_file_edit(project_id, filename, instruction):
     return _request(
         "POST",
@@ -309,6 +316,136 @@ def request_ai_file_edit(project_id, filename, instruction):
         payload={"filename": filename, "instruction": instruction},
         timeout=300,
     )
+
+
+def _visual_editor_css(settings):
+    selector = settings.get("target", "body")
+    # Only allow known, non-arbitrary selectors in the visual control surface.
+    allowed = {"body", "header", "nav", "main", "footer", ".hero", ".container", ".card", ".btn", "button"}
+    if selector not in allowed:
+        selector = "body"
+    return (
+        f"{selector} {{\n"
+        f"  color: {settings['text']} !important;\n"
+        f"  background-color: {settings['background']} !important;\n"
+        f"  font-family: {settings['font']} !important;\n"
+        f"  border-radius: {settings['radius']}px;\n"
+        f"  --tribal-ai-accent: {settings['accent']};\n"
+        f"  --tribal-ai-section-spacing: {settings['spacing']}px;\n"
+        f"}}\n"
+        f"{selector} a, {selector} button, {selector} .btn {{ color: {settings['accent']} !important; }}"
+    )
+
+
+def _render_advanced_visual_editor(project_id, filename, original, state_key):
+    """Token-free visual styling controls with an in-memory draft and undo/redo."""
+    extension = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+    if extension not in {"html", "htm"}:
+        return original
+
+    st.markdown("### 🎨 Advanced Visual Editor")
+    st.caption("Adjust common design properties without an AI request. Changes remain a draft until you save.")
+    settings_key = f"{state_key}_visual_settings_{filename}"
+    defaults = {
+        "target": "body", "accent": "#28633f", "background": "#ffffff",
+        "text": "#173e29", "font": "Inter, Arial, sans-serif", "radius": 14, "spacing": 24,
+    }
+    settings = dict(defaults)
+    settings.update(st.session_state.get(settings_key, {}))
+    settings["target"] = st.selectbox(
+        "Apply styles to", ["body", "header", "nav", "main", "footer", ".hero", ".container", ".card", ".btn", "button"],
+        index=["body", "header", "nav", "main", "footer", ".hero", ".container", ".card", ".btn", "button"].index(settings["target"]),
+        key=f"{state_key}_visual_target_{filename}",
+    )
+    c1, c2, c3 = st.columns(3)
+    with c1:
+        settings["accent"] = st.color_picker("Accent", settings["accent"], key=f"{state_key}_visual_accent_{filename}")
+        settings["background"] = st.color_picker("Background", settings["background"], key=f"{state_key}_visual_bg_{filename}")
+    with c2:
+        settings["text"] = st.color_picker("Text", settings["text"], key=f"{state_key}_visual_text_{filename}")
+        settings["font"] = st.selectbox("Font", ["Inter, Arial, sans-serif", "Arial, sans-serif", "Georgia, serif", "'Trebuchet MS', sans-serif", "system-ui, sans-serif"], index=["Inter, Arial, sans-serif", "Arial, sans-serif", "Georgia, serif", "'Trebuchet MS', sans-serif", "system-ui, sans-serif"].index(settings["font"]), key=f"{state_key}_visual_font_{filename}")
+    with c3:
+        settings["radius"] = st.slider("Corner radius", 0, 32, int(settings["radius"]), key=f"{state_key}_visual_radius_{filename}")
+        settings["spacing"] = st.slider("Section spacing", 8, 64, int(settings["spacing"]), key=f"{state_key}_visual_spacing_{filename}")
+
+    settings["target"] = settings["target"]
+    st.session_state[settings_key] = settings
+    css = _visual_editor_css(settings)
+    start = "/* TRIBAL_AI_VISUAL_EDITOR_START */"
+    end = "/* TRIBAL_AI_VISUAL_EDITOR_END */"
+    style_block = f"{start}\n{css}\n{end}"
+    draft_key = f"{state_key}_visual_draft_{filename}"
+    undo_key = f"{state_key}_visual_undo_{filename}"
+    redo_key = f"{state_key}_visual_redo_{filename}"
+    base_key = f"{state_key}_visual_base_{filename}"
+    if st.session_state.get(base_key) != original:
+        st.session_state[base_key] = original
+        st.session_state[draft_key] = original
+        st.session_state[undo_key] = []
+        st.session_state[redo_key] = []
+
+    if st.button("Apply visual settings to draft", key=f"{state_key}_visual_apply_{filename}"):
+        current = st.session_state.get(draft_key, original)
+        previous = current
+        if start in current and end in current:
+            before = current.split(start, 1)[0]
+            after = current.split(end, 1)[1]
+            current = before + style_block + after
+        elif extension in {"html", "htm"}:
+            if "</head>" in current.lower():
+                index = current.lower().rfind("</head>")
+                current = current[:index] + f"<style>\n{style_block}\n</style>\n" + current[index:]
+            else:
+                current = f"<style>\n{style_block}\n</style>\n" + current
+        else:
+            current = current.rstrip() + "\n\n" + style_block + "\n"
+        if current != previous:
+            st.session_state[undo_key] = (st.session_state.get(undo_key, []) + [previous])[-30:]
+            st.session_state[redo_key] = []
+            st.session_state[draft_key] = current
+            revision_key = f"{state_key}_revision_{filename}"
+            st.session_state[revision_key] = st.session_state.get(revision_key, 0) + 1
+        st.rerun()
+
+    undo_col, redo_col, reset_col = st.columns(3)
+    with undo_col:
+        if st.button("↶ Undo", disabled=not st.session_state.get(undo_key), key=f"{state_key}_visual_undo_btn_{filename}"):
+            current = st.session_state.get(draft_key, original)
+            stack = st.session_state.get(undo_key, [])
+            if stack:
+                st.session_state[redo_key] = (st.session_state.get(redo_key, []) + [current])[-30:]
+                st.session_state[draft_key] = stack.pop()
+                st.session_state[undo_key] = stack
+                revision_key = f"{state_key}_revision_{filename}"
+                st.session_state[revision_key] = st.session_state.get(revision_key, 0) + 1
+                st.rerun()
+    with redo_col:
+        if st.button("↷ Redo", disabled=not st.session_state.get(redo_key), key=f"{state_key}_visual_redo_btn_{filename}"):
+            current = st.session_state.get(draft_key, original)
+            stack = st.session_state.get(redo_key, [])
+            if stack:
+                st.session_state[undo_key] = (st.session_state.get(undo_key, []) + [current])[-30:]
+                st.session_state[draft_key] = stack.pop()
+                st.session_state[redo_key] = stack
+                revision_key = f"{state_key}_revision_{filename}"
+                st.session_state[revision_key] = st.session_state.get(revision_key, 0) + 1
+                st.rerun()
+    with reset_col:
+        if st.button("Reset visual draft", key=f"{state_key}_visual_reset_{filename}"):
+            st.session_state[draft_key] = original
+            st.session_state[undo_key] = []
+            st.session_state[redo_key] = []
+            revision_key = f"{state_key}_revision_{filename}"
+            st.session_state[revision_key] = st.session_state.get(revision_key, 0) + 1
+            st.rerun()
+
+    draft = st.session_state.get(draft_key, original)
+    if draft != original:
+        st.success("Visual changes are in the unsaved draft. Save changes below to create a recoverable version.")
+    if extension in {"html", "htm"}:
+        with st.expander("Preview visual draft", expanded=True):
+            st.components.v1.html(draft, height=440, scrolling=True)
+    return draft
 
 
 def _show_code_workspace(project_id, project_name, files, state_key):
@@ -337,11 +474,13 @@ def _show_code_workspace(project_id, project_name, files, state_key):
     revision = st.session_state.get(revision_key, 0)
     editor_key = f"{state_key}_editor_{selected}_{revision}"
 
+    visual_draft = _render_advanced_visual_editor(project_id, selected, files[selected], state_key)
+
     left, right = st.columns([1, 1], gap="large")
     with left:
         st.markdown(f"### </> {selected}")
         edited_content = st.text_area(
-            "Source code", value=files[selected], height=570,
+            "Source code", value=visual_draft, height=570,
             key=editor_key, label_visibility="collapsed",
         )
         if st.button(
@@ -351,7 +490,12 @@ def _show_code_workspace(project_id, project_name, files, state_key):
             try:
                 save_project_file(project_id, selected, edited_content)
                 files[selected] = edited_content
-                st.success("Source file saved successfully.")
+                st.session_state[f"{state_key}_visual_base_{selected}"] = edited_content
+                st.session_state[f"{state_key}_visual_draft_{selected}"] = edited_content
+                st.session_state[f"{state_key}_visual_undo_{selected}"] = []
+                st.session_state[f"{state_key}_visual_redo_{selected}"] = []
+                st.session_state.pop(f"{state_key}_versions_{selected}", None)
+                st.success("Source file saved successfully. A previous version is available in Version History.")
             except Exception as exc:
                 _show_error(exc)
 
@@ -381,7 +525,7 @@ def _show_code_workspace(project_id, project_name, files, state_key):
             # A standalone index.html is already self-contained. Render it in
             # Streamlit's isolated HTML component instead of asking the API
             # container to launch Docker (the API image does not include Docker).
-            html_content = files.get("index.html", "")
+            html_content = visual_draft if selected == "index.html" else files.get("index.html", "")
             if isinstance(html_content, str) and html_content.strip():
                 st.components.v1.html(
                     html_content,
@@ -406,6 +550,47 @@ def _show_code_workspace(project_id, project_name, files, state_key):
                 "This is a framework project without a standalone index.html preview. "
                 "Download the complete project ZIP and follow its README setup instructions."
             )
+
+    _render_functional_audit(
+        project_id,
+        project_detail.get("functional_audit"),
+        state_key,
+    )
+
+    with st.expander("🕘 Version History & Rollback", expanded=False):
+        st.caption("Each successful save preserves the previous file. Up to 20 versions are retained per file.")
+        if st.button("Refresh version history", key=f"{state_key}_refresh_versions_{selected}"):
+            st.session_state.pop(f"{state_key}_versions_{selected}", None)
+        versions_key = f"{state_key}_versions_{selected}"
+        if versions_key not in st.session_state:
+            try:
+                version_data = requests.get(
+                    f"{PROJECTS_URL}/{project_id}/files/versions",
+                    params={"filename": selected}, headers=_headers(), timeout=30,
+                )
+                if version_data.ok:
+                    st.session_state[versions_key] = version_data.json().get("versions", [])
+                else:
+                    st.session_state[versions_key] = []
+                    st.caption("No saved versions yet, or version history is not available on the running backend.")
+            except Exception as exc:
+                st.caption(f"Version history unavailable: {exc}")
+                st.session_state[versions_key] = []
+        versions = st.session_state.get(versions_key, [])
+        if versions:
+            labels = {f"{item.get('created_at', 'Unknown date')} · {item.get('reason', 'save')} · {item.get('size', 0)} chars": item.get("version_id") for item in versions}
+            chosen_label = st.selectbox("Choose a previous version", list(labels), key=f"{state_key}_version_choice_{selected}")
+            if st.button("Restore selected version", key=f"{state_key}_restore_version_{selected}"):
+                try:
+                    with st.spinner("Validating and restoring the selected version..."):
+                        restored = restore_file_version(project_id, selected, labels[chosen_label])
+                    files[selected] = restored.get("content", files[selected])
+                    st.session_state.pop(versions_key, None)
+                    st.session_state[f"{state_key}_revision_{selected}"] = st.session_state.get(f"{state_key}_revision_{selected}", 0) + 1
+                    st.success("Previous version restored. The version it replaced is also retained in history.")
+                    st.rerun()
+                except Exception as exc:
+                    _show_error(exc)
 
     if provider != "v0":
         st.divider()
@@ -441,6 +626,80 @@ def _show_code_workspace(project_id, project_name, files, state_key):
         )
 
 
+
+
+def _render_functional_audit(project_id, audit, state_key):
+    """Show the backend's diagnostic-only static audit and allow an owner to rerun it."""
+    st.divider()
+    st.markdown("### 🧪 Website quality and functionality check")
+    st.caption(
+        "This check inspects saved source code for common issues. It does not run the website "
+        "or prove that APIs, authentication, payments, forms or database operations work."
+    )
+
+    if isinstance(audit, dict):
+        summary = audit.get("summary") or {}
+        c1, c2, c3, c4 = st.columns(4)
+        c1.metric("Files scanned", summary.get("files_scanned", 0))
+        c2.metric("Errors", summary.get("errors", 0))
+        c3.metric("Warnings", summary.get("warnings", 0))
+        c4.metric("Info", summary.get("information", 0))
+        status = audit.get("status", "unknown")
+        if status == "no_static_issues_found":
+            st.success("No issues were detected by the static source checks.")
+        elif status == "needs_attention":
+            st.warning("The source check found items that should be reviewed before deployment.")
+        else:
+            st.info(f"Audit status: {status}")
+
+        issues = audit.get("issues") or []
+        if issues:
+            for issue in issues:
+                severity = str(issue.get("severity", "info")).lower()
+                message = f"**{issue.get('code', 'finding')}** · `{issue.get('file', '(project)')}`\n\n{issue.get('message', '')}"
+                if severity == "error":
+                    st.error(message)
+                elif severity == "warning":
+                    st.warning(message)
+                else:
+                    st.info(message)
+        else:
+            st.caption("No static findings were returned.")
+
+        limitations = audit.get("limitations") or []
+        if limitations:
+            with st.expander("What this check cannot verify"):
+                for limitation in limitations:
+                    st.write(f"- {limitation}")
+    else:
+        st.info("No saved functional-audit result is available for this project yet.")
+
+    if project_id and st.button(
+        "↻ Run quality check again", key=f"{state_key}_rerun_functional_audit",
+        use_container_width=True,
+    ):
+        try:
+            with st.spinner("Checking the latest saved project files..."):
+                result = _request("POST", FUNCTIONAL_AUDIT_URL.format(project_id=project_id), timeout=60)
+            refreshed = result.get("functional_audit")
+            if not isinstance(refreshed, dict):
+                raise RuntimeError("The backend did not return functional-audit details.")
+            metadata_key = f"{state_key}_project_metadata"
+            metadata = st.session_state.get(metadata_key, {})
+            metadata["functional_audit"] = refreshed
+            st.session_state[metadata_key] = metadata
+            last_generated = st.session_state.get("website_builder_last_generated")
+            if isinstance(last_generated, dict):
+                project = last_generated.get("project") or last_generated
+                if str(project.get("project_id") or project.get("id") or "") == str(project_id):
+                    project["functional_audit"] = refreshed
+                    if "project" in last_generated:
+                        last_generated["project"] = project
+                    st.session_state["website_builder_last_generated"] = last_generated
+            st.success("Quality check refreshed using the latest saved files.")
+            st.rerun()
+        except Exception as exc:
+            _show_error(exc)
 
 def _show_error(exc):
     message = str(exc)
@@ -768,7 +1027,7 @@ def _show_mobile_app_studio_settings():
 
 
 def _show_create_project():
-    st.markdown('<div class="wb-heading">01. Choose what you want to build</div>', unsafe_allow_html=True)
+    st.markdown('<div class="wb-heading">Step 1 · Choose what you want to create</div>', unsafe_allow_html=True)
     mode_labels = ["Quick Website", "Business Website", "Full-Stack Application"]
     builder_mode_label = st.radio(
         "Project type", mode_labels, horizontal=True,
@@ -790,7 +1049,7 @@ def _show_create_project():
     # easiest for non-technical users to preview, edit and download. Users can
     # still opt into a complete multi-file app. Full-Stack always remains multi-file.
     if builder_mode == "business":
-        st.markdown('<div class="wb-heading">02. Choose your code output</div>', unsafe_allow_html=True)
+        st.markdown('<div class="wb-heading">Optional · Choose how your website is built</div>', unsafe_allow_html=True)
         output_label = st.radio(
             "Business website output",
             ["Single HTML file — recommended", "Multi-file application"],
@@ -832,9 +1091,9 @@ def _show_create_project():
         _show_error(exc)
         return
 
-    st.markdown('<div class="wb-heading">02. Describe your project</div><div class="wb-sub">Explain the idea, the people who will use it, and the functions it must provide.</div>', unsafe_allow_html=True)
+    st.markdown('<div class="wb-heading">Step 2 · Describe your idea</div><div class="wb-sub">Explain the idea, the people who will use it, and the functions it must provide.</div>', unsafe_allow_html=True)
     description = st.text_area(
-        "Project requirements",
+        "Describe your website",
         placeholder=(
             "Example: Build an online grocery business with customer registration and login, "
             "product categories, search, cart, secure checkout, order history, inventory "
@@ -849,7 +1108,7 @@ def _show_create_project():
     if output_format == "single_html":
         st.caption("Single-file output uses HTML, CSS and JavaScript. Framework, backend and database source files are not generated in this format.")
     else:
-        st.markdown('<div class="wb-heading">03. Choose your technology stack</div>', unsafe_allow_html=True)
+        st.markdown('<div class="wb-heading">Optional · Choose advanced technologies</div>', unsafe_allow_html=True)
         stack_mode_label = st.radio(
             "Stack selection", ["Automatic — let AI choose", "Custom — I will choose"],
             horizontal=True, label_visibility="collapsed",
@@ -886,8 +1145,8 @@ def _show_create_project():
                     key="wb_database_v2",
                 )]
 
-    st.markdown('<div class="wb-heading">04. Generate your AI blueprint</div>', unsafe_allow_html=True)
-    if st.button("✨ Analyse requirements and create blueprint", type="primary", use_container_width=True, key="website_builder_generate_plan_v2"):
+    st.markdown('<div class="wb-heading">Step 3 · Let AI plan your website</div>', unsafe_allow_html=True)
+    if st.button("✨ Continue — let AI plan my website", type="primary", use_container_width=True, key="website_builder_generate_plan_v2"):
         if len(description.strip()) < 10:
             st.warning("Please describe your project using at least 10 characters.")
         else:
@@ -974,7 +1233,7 @@ def _show_create_project():
         )
 
         st.divider()
-        st.markdown('<div class="wb-heading">05. Generate your project</div>', unsafe_allow_html=True)
+        st.markdown('<div class="wb-heading">Step 4 · Create your website</div>', unsafe_allow_html=True)
         if output_format == "single_html":
             st.caption("Creates exactly one self-contained index.html with all frontend HTML, CSS, JavaScript and client-side page views combined.")
             default_instructions = (
@@ -1054,6 +1313,11 @@ def _show_create_project():
                     or project_data.get("output_format") == "single_html"
                 )
                 if is_single_html and "index.html" in files:
+                    _render_functional_audit(
+                        str(project_id) if project_id else None,
+                        project_data.get("functional_audit") or generated.get("functional_audit"),
+                        f"wb_generated_{project_id or 'latest'}",
+                    )
                     html_content = files["index.html"]
                     st.success("Your combined single-file website is ready.")
                     if plan.get("builder_mode") == "business":
@@ -1097,8 +1361,8 @@ def _show_create_project():
 
 
 def show_website_builder():
+    """Simple, beginner-first navigation while retaining all advanced studios."""
     apply_design()
-    # Defaults are set before their corresponding widgets are rendered.
     st.session_state.setdefault("wb_site_languages", ["English"])
     st.session_state.setdefault("wb_business_category", "general")
     st.session_state.setdefault("wb_pwa_enabled", False)
@@ -1110,32 +1374,34 @@ def show_website_builder():
         st.warning("Please sign in to use the AI Website Builder.")
         return
 
-    workspace_options = [
-        "Overview", "Create & Plan", "Business Studio", "Language Studio",
-        "Design Studio", "Mobile App Studio", "My Projects",
-    ]
-    st.markdown("<div class='wb-heading'>Website Builder workspace</div>", unsafe_allow_html=True)
-    nav_col, content_col = st.columns([1.15, 4.3], gap="large")
-    with nav_col:
-        st.markdown("<div class='wb-card'><div class='wb-card-title'>WORKSPACE MENU</div><div class='wb-card-sub'>Plan · Build · Manage</div></div>", unsafe_allow_html=True)
-        section = st.radio(
-            "Workspace navigation", workspace_options,
-            key="wb_workspace_section", label_visibility="collapsed",
+    st.markdown("## What would you like to do?")
+    st.caption("Start with a description. Tribal AI will prepare the website for you. You can customize advanced options whenever you need them.")
+
+    # Three clear destinations replace the seven-item technical workspace menu.
+    section = st.radio(
+        "Main workspace",
+        ["Create a website", "My projects", "Advanced settings"],
+        horizontal=True,
+        key="wb_simple_navigation_v1",
+        label_visibility="collapsed",
+    )
+
+    if section == "Create a website":
+        _show_create_project()
+    elif section == "My projects":
+        _show_project_library()
+    else:
+        st.markdown("### Customize your website (optional)")
+        st.caption("You can skip these settings. The AI uses sensible defaults if you do.")
+        advanced_options = {
+            "Business features": _show_business_studio_settings,
+            "Website languages": _show_language_studio_settings,
+            "Design preferences": _show_design_studio_settings,
+            "Mobile experience": _show_mobile_app_studio_settings,
+        }
+        selected_advanced = st.selectbox(
+            "What would you like to customize?",
+            list(advanced_options),
+            key="wb_advanced_settings_choice_v1",
         )
-        st.markdown("---")
-        st.caption("Your current configuration is saved in this session and is applied when you generate the next blueprint.")
-    with content_col:
-        if section == "Overview":
-            _show_workspace_overview()
-        elif section == "Create & Plan":
-            _show_create_project()
-        elif section == "Business Studio":
-            _show_business_studio_settings()
-        elif section == "Language Studio":
-            _show_language_studio_settings()
-        elif section == "Design Studio":
-            _show_design_studio_settings()
-        elif section == "Mobile App Studio":
-            _show_mobile_app_studio_settings()
-        elif section == "My Projects":
-            _show_project_library()
+        advanced_options[selected_advanced]()

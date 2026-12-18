@@ -17,6 +17,8 @@ from __future__ import annotations
 import ast
 import json
 import re
+import shutil
+import subprocess
 
 from pathlib import PurePosixPath
 from typing import Mapping, Any
@@ -50,6 +52,60 @@ def _safe_relative_path(name: str) -> bool:
         return False
 
     return True
+
+
+
+def _node_check(source: str, *, filename: str) -> tuple[bool | None, str | None]:
+    """Syntax-check JavaScript without executing it; None means Node is unavailable."""
+    node = shutil.which("node")
+    if not node:
+        return None, "Node.js is not installed or not available on PATH; JavaScript syntax was not checked."
+    try:
+        completed = subprocess.run(
+            [node, "--check", "--input-type=module"],
+            # Pass UTF-8 bytes explicitly. On Windows, text=True may use the
+            # active ANSI code page (for example cp1252), which cannot encode
+            # emoji and other valid Unicode characters in generated JS/HTML.
+            input=source.encode("utf-8"),
+            text=False,
+            capture_output=True,
+            timeout=8,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        return None, "JavaScript syntax check timed out."
+    except OSError as exc:
+        return None, f"Could not start Node.js syntax checker: {type(exc).__name__}."
+    if completed.returncode == 0:
+        return True, None
+    raw_detail = completed.stderr or completed.stdout or b"Unknown JavaScript syntax error"
+    if isinstance(raw_detail, bytes):
+        detail = raw_detail.decode("utf-8", errors="replace").strip()
+    else:
+        detail = str(raw_detail).strip()
+    # Keep diagnostics bounded and avoid leaking arbitrarily large source excerpts.
+    detail = "\n".join(detail.splitlines()[:6])[:1200]
+    return False, f"JavaScript syntax error: {detail}"
+
+
+def _validate_inline_html_scripts(name: str, content: str, errors: list, warnings: list) -> None:
+    """Check inline executable scripts embedded in HTML with Node's parser."""
+    script_pattern = re.compile(r"<script\b([^>]*)>(.*?)</script\s*>", re.IGNORECASE | re.DOTALL)
+    for index, match in enumerate(script_pattern.finditer(content), start=1):
+        attrs, script = match.group(1), match.group(2)
+        if re.search(r"\bsrc\s*=", attrs, re.IGNORECASE):
+            continue
+        script_type = re.search(r"\btype\s*=\s*['\"]?([^'\"\s>]+)", attrs, re.IGNORECASE)
+        if script_type and script_type.group(1).lower() not in {"text/javascript", "application/javascript", "module"}:
+            continue
+        if not script.strip():
+            continue
+        valid, message = _node_check(script, filename=f"{name} inline script #{index}")
+        if valid is False:
+            errors.append({"file": name, "message": f"Inline script #{index}: {message}"})
+        elif valid is None and message:
+            warnings.append({"file": name, "message": message})
+
 
 
 def validate_generated_files(
@@ -178,22 +234,23 @@ def validate_generated_files(
                         ),
                     })
 
-            # JavaScript and TypeScript require a proper compiler
-            # or parser; do not reject them using brace counting.
-            elif suffix in {
-                ".js",
-                ".jsx",
-                ".ts",
-                ".tsx",
-                ".mjs",
-                ".cjs",
-            }:
+                _validate_inline_html_scripts(name, content, errors, warnings)
 
+            # JavaScript is syntax-checked by Node.js when available.
+            # JSX/TypeScript need a project compiler (for example Vite/tsc).
+            elif suffix in {".js", ".mjs", ".cjs"}:
+                valid, message = _node_check(content, filename=name)
+                if valid is False:
+                    errors.append({"file": name, "message": message or "Invalid JavaScript syntax."})
+                elif valid is None and message:
+                    warnings.append({"file": name, "message": message})
+
+            elif suffix in {".jsx", ".ts", ".tsx"}:
                 warnings.append({
                     "file": name,
                     "message": (
-                        "JavaScript/TypeScript has not been "
-                        "compiler-checked."
+                        "JSX/TypeScript requires the project's build tool or compiler; "
+                        "it was not syntax-checked by Node.js."
                     ),
                 })
 

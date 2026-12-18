@@ -1,0 +1,428 @@
+"""
+Language-agnostic response formatting helpers for Tribal AI Chatbot.
+Presentation-only: does not translate, summarize, or intentionally remove content.
+"""
+import re
+from typing import Optional
+
+SUPPORTED_LANGUAGE_ALIASES = {
+    "en": "english", "eng": "english", "hi": "hindi", "hin": "hindi",
+    "mni": "manipuri", "mni_beng": "manipuri", "manipuri_beng": "manipuri",
+    "manipuri_bengali": "manipuri", "meitei": "manipuri",
+    "mni_mtei": "manipuri_mtei", "meitei_mayek": "manipuri_mtei",
+    "manipuri_meitei": "manipuri_mtei", "tai_khamti": "tai_khamti",
+}
+
+def normalize_language(language: Optional[str]) -> str:
+    value = str(language or "").strip().lower().replace("-", "_").replace(" ", "_")
+    return SUPPORTED_LANGUAGE_ALIASES.get(value, value)
+
+def _repair_heading_spacing(text: str) -> str:
+    lines, output, in_fence = text.split("\n"), [], False
+    for line in lines:
+        stripped = line.lstrip()
+        if stripped.startswith(("```", "~~~")):
+            in_fence = not in_fence
+            output.append(line)
+            continue
+        if not in_fence:
+            match = re.match(r"^(\s{0,3}#{1,6})(?!#)(?=\S)(\S.*)$", line)
+            if match:
+                line = f"{match.group(1)} {match.group(2)}"
+        output.append(line)
+    return "\n".join(output)
+
+
+
+def _format_flat_java_code(code: str) -> str:
+    """Best-effort formatting for a flattened, single-line Java code fence."""
+    code = code.replace("\\n", "\n").replace("\\r", "\n")
+    if "\n" in code.strip() or not code.strip():
+        return code
+    out, indent, parens = [], 0, 0
+    buf, quote, block_comment, line_comment = "", None, False, False
+    i = 0
+
+    def flush():
+        nonlocal buf
+        value = buf.strip()
+        if value:
+            out.append("    " * max(indent, 0) + value)
+        buf = ""
+
+    while i < len(code):
+        ch = code[i]
+        nxt = code[i + 1] if i + 1 < len(code) else ""
+        if line_comment:
+            buf += ch
+            if ch == "\n":
+                flush()
+                line_comment = False
+            i += 1
+            continue
+        if block_comment:
+            buf += ch
+            if ch == "*" and nxt == "/":
+                buf += nxt
+                i += 2
+                block_comment = False
+                flush()
+                continue
+            i += 1
+            continue
+        if quote:
+            buf += ch
+            if ch == "\\\\" and nxt:
+                buf += nxt
+                i += 2
+                continue
+            if ch == quote:
+                quote = None
+            i += 1
+            continue
+        if ch in ('"', "\'"):
+            quote = ch
+            buf += ch
+        elif ch == "/" and nxt == "*":
+            buf += "/*"
+            i += 2
+            block_comment = True
+            continue
+        elif ch == "/" and nxt == "/":
+            buf += "//"
+            i += 2
+            line_comment = True
+            continue
+        elif ch == "(":
+            parens += 1
+            buf += ch
+        elif ch == ")":
+            parens = max(0, parens - 1)
+            buf += ch
+        elif ch == "{":
+            buf += ch
+            flush()
+            indent += 1
+        elif ch == "}":
+            flush()
+            indent = max(0, indent - 1)
+            buf = "}"
+            # Keep punctuation after a closing brace with that brace.
+            j = i + 1
+            while j < len(code) and code[j].isspace():
+                j += 1
+            if j < len(code) and code[j] in ";,":
+                buf += code[j]
+                i = j
+            flush()
+        elif ch == ";" and parens == 0:
+            buf += ch
+            flush()
+        else:
+            buf += ch
+        i += 1
+    flush()
+    # Avoid returning a worse result for code the simple formatter cannot improve.
+    return "\n".join(out) if len(out) > 1 else code
+
+
+def _repair_fenced_code_blocks(text: str) -> str:
+    """Preserve code fences and format flattened Java source inside them."""
+    pattern = re.compile(
+        r"(?P<opening>^[ \t]*```(?P<info>[^\n]*)\n)"
+        r"(?P<code>.*?)"
+        r"(?P<closing>^[ \t]*```[ \t]*$)",
+        re.MULTILINE | re.DOTALL,
+    )
+
+    def replace(match):
+        info = match.group("info").strip().lower()
+        language = info.split()[0] if info else ""
+        code = match.group("code")
+        first = code.lstrip().lower()
+        looks_like_java = (
+            language in {"java", "java17", "java-17"}
+            or (not language and (
+                first.startswith(("import java.", "public class ", "class "))
+                and ("class " in first or "interface " in first)
+            ))
+        )
+        if looks_like_java and len(code.splitlines()) <= 1:
+            code = _format_flat_java_code(code)
+        return match.group("opening") + code + match.group("closing")
+
+    return pattern.sub(replace, text)
+
+
+
+def _remove_rendering_artifacts(text: str) -> str:
+    """Remove only HTML-tag-only fences and stray standalone HTML tags from prose."""
+    tag = re.compile(
+        r"^\s*</?(?:div|span|p|section|article|main|header|footer|pre|code|"
+        r"strong|em|ul|ol|li|table|thead|tbody|tr|td|th|br|hr)(?:\s+[^<>]*)?\s*/?>\s*$",
+        re.IGNORECASE,
+    )
+    fence = re.compile(r"(?ms)^[ \t]*```[ \t]*(?:html|xml|markup)?[ \t]*\n(?P<body>.*?)^[ \t]*```[ \t]*$")
+    def strip_html_fence(m):
+        rows = [x.strip() for x in m.group("body").splitlines() if x.strip()]
+        return "" if rows and all(tag.fullmatch(x) for x in rows) else m.group(0)
+    text = fence.sub(strip_html_fence, text)
+    rows, output, in_fence = text.split("\n"), [], False
+    for row in rows:
+        if row.lstrip().startswith(("```", "~~~")):
+            in_fence = not in_fence
+            output.append(row)
+        elif not in_fence and tag.fullmatch(row.strip()):
+            continue
+        else:
+            output.append(row)
+    text = "\n".join(output)
+    # Do not attempt to reconstruct code from serialized object placeholders.
+    return re.sub(r"\n{3,}", "\n\n", text).strip()
+
+
+
+# Section labels commonly returned by the assistant as inline bold text.
+_SECTION_LABELS = (
+    "Importance with Examples", "How It Differs from Classical Computing",
+    "Current Status and Applications", "Typical Applications", "Common Applications",
+    "Key Approaches", "Common Approaches", "Key Differences", "Key Concepts",
+    "Notable Algorithms", "Example Systems", "Core Idea", "Why It Matters",
+    "Definition", "Explanation", "Applications", "Examples", "Summary",
+)
+
+
+def _split_inline_items(value: str) -> list[str]:
+    """Split dash-joined prose into items only at spaced separators before labels."""
+    value = value.strip()
+    if not value:
+        return []
+    # Models often emit: "A: ... .- B: ... - C: ...". Do not split
+    # hyphenated words (rule-based) or mathematical negative signs.
+    parts = re.split(
+        r"(?:(?<=\*\*)\s*[-–—]\s*|(?<=[.!?;])\s*[-–—]\s*|\s+[-–—]\s+)(?=(?:\*\*)?[A-Z][A-Za-z0-9(])",
+        value,
+    )
+    return [part.strip(" \t-–—") for part in parts if part.strip(" \t-–—")]
+
+
+def _format_inline_sections(text: str) -> str:
+    """Promote inline section labels and turn dash-separated entries into bullets."""
+    labels = sorted(_SECTION_LABELS, key=len, reverse=True)
+    label_pattern = "|".join(re.escape(label) for label in labels)
+    output: list[str] = []
+    in_fence = False
+    for raw_line in text.splitlines():
+        if raw_line.lstrip().startswith(("```", "~~~")):
+            in_fence = not in_fence
+            output.append(raw_line)
+            continue
+        if in_fence or not raw_line.strip() or raw_line.lstrip().startswith("|"):
+            # Table contents are not section headings; remove leaked heading hashes
+            # from cells while preserving the table structure.
+            if not in_fence and raw_line.lstrip().startswith("|"):
+                raw_line = re.sub(r"(?<!#)#{1,6}\s*(?=[A-Z])", "", raw_line)
+            output.append(raw_line)
+            continue
+
+        line = raw_line.strip()
+        # A line may contain an intro followed by one or more known section labels.
+        section_re = re.compile(
+            rf"(?<![\w#])(?:\*\*)?(?P<label>{label_pattern})"
+            rf"(?:\*\*\s*[:–—-]\s*|[:–—-]\s*\*\*\s*|\*\*\s*|[:–—-]\s*)",
+            re.I,
+        )
+        matches = list(section_re.finditer(line))
+        if not matches:
+            output.append(line)
+            continue
+
+        cursor = 0
+        for index, match in enumerate(matches):
+            prefix = line[cursor:match.start()].strip(" \t-–—")
+            if prefix:
+                output.append(prefix)
+                output.append("")
+            label = match.group("label").strip()
+            body_start = match.end()
+            body_end = matches[index + 1].start() if index + 1 < len(matches) else len(line)
+            body = line[body_start:body_end].strip(" \t-–—")
+            output.extend([f"### {label}", ""])
+            if body:
+                items = _split_inline_items(body)
+                # Multiple entries become bullets; a single explanation stays prose.
+                if len(items) > 1:
+                    for item in items:
+                        item = re.sub(r"^\*\*(.*?)\*\*$", r"\1", item).strip()
+                        # Avoid wall-of-bold output: retain emphasis only for short labels.
+                        item = re.sub(
+                            r"\*\*(.{56,}?)\*\*",
+                            lambda m: m.group(1),
+                            item,
+                        )
+                        # Emphasize a short item title before a colon, not the whole line.
+                        title = re.match(r"^(\*\*)?([^:]{2,55}?)(\*\*)?\s*:\s*(.+)$", item)
+                        if title:
+                            output.append(f"- **{title.group(2).strip()}**: {title.group(4).strip()}")
+                        else:
+                            output.append(f"- {item}")
+                elif re.match(r"^\*\*[^*]{2,60}\*\*\s*[–—-]", body):
+                    # A bold item title followed by a dash is a list entry, even
+                    # when an earlier sentence boundary split the list across lines.
+                    output.append(f"- {body}")
+                else:
+                    output.append(body)
+                output.append("")
+            cursor = body_end
+        trailing = line[cursor:].strip()
+        if trailing:
+            output.append(trailing)
+
+    return "\n".join(output)
+
+
+
+def _repair_table_and_heading_boundaries(text: str) -> str:
+    """Repair common model output where a table title/header or section heading is concatenated."""
+    parts = re.split(
+        r"(?ms)(^[ \t]*(?:```|~~~)[^\n]*\n.*?^[ \t]*(?:```|~~~)[ \t]*$)",
+        text,
+    )
+    labels = sorted(_SECTION_LABELS, key=len, reverse=True)
+    label_alt = "|".join(re.escape(x) for x in labels)
+    repaired_parts = []
+    for part in parts:
+        if part.lstrip().startswith(("```", "~~~")):
+            repaired_parts.append(part)
+            continue
+        lines = part.splitlines()
+        out = []
+        for line in lines:
+            # Separate a table caption accidentally joined to its first header row.
+            m = re.match(
+                r"^\s*(Comparison\s+Table|Comparison)\s*(?:\|\s*|\s+)(?=(?:Aspect|Feature|Criteria|Parameter)\s*\|)(.*)$",
+                line,
+                flags=re.I,
+            )
+            if m:
+                caption = m.group(1).strip()
+                header = m.group(2).strip()
+                if header and "|" in header:
+                    out.extend([f"### {caption}", "", "|" + header.lstrip("|")])
+                    continue
+            # Also handle "Comparison Table| Aspect | ..." exactly.
+            m = re.match(r"^\s*(Comparison\s+Table|Comparison)\s*\|\s*(.+\|.*)$", line, re.I)
+            if m:
+                out.extend([f"### {m.group(1).strip()}", "", "| " + m.group(2).strip().lstrip("|")])
+                continue
+            # Separate known bold/plain section labels glued to the next sentence.
+            # Only recognized labels are changed; ordinary words remain untouched.
+            line = re.sub(
+                rf"(?<![\w#])(\*\*(?:{label_alt})\*\*|(?:{label_alt}))(?=[A-Z][a-z])",
+                r"\1\n\n",
+                line,
+                flags=re.I,
+            )
+            out.append(line)
+        repaired_parts.append("\n".join(out))
+    return "".join(repaired_parts)
+
+
+def format_response(text: str, language: Optional[str] = None) -> str:
+    """Conservatively normalize Markdown without rewriting the answer's structure.
+
+    MarkdownIt is responsible for rendering headings, lists, tables, emphasis and
+    fenced code. This function only repairs line endings and clearly inline
+    heading markers; it deliberately does not split prose on hyphens or labels.
+    """
+    if text is None:
+        return ""
+    if not isinstance(text, str):
+        text = str(text)
+    text = (text.replace("\r\n", "\n").replace("\r", "\n")
+                .replace("\u2028", "\n").replace("\ufeff", "")
+                .replace("\u200b", "").replace("\u00a0", " "))
+    text = _remove_rendering_artifacts(text)
+    text = _repair_heading_spacing(text)
+    text = _repair_table_and_heading_boundaries(text)
+
+    # Process prose only. Never alter fenced code, including escaped "\\n"
+    # sequences that may be intentional inside strings or examples.
+    parts = re.split(
+        r"(?ms)(^[ \t]*(?:```|~~~)[^\n]*\n.*?^[ \t]*(?:```|~~~)[ \t]*$)",
+        text,
+    )
+    output = []
+    for part in parts:
+        if part.lstrip().startswith(("```", "~~~")):
+            output.append(part)
+            continue
+        lines = part.split("\n")
+        repaired = []
+        for line in lines:
+            if line.lstrip().startswith("|") and line.rstrip().endswith("|"):
+                # Hashes in table cells are literal stray formatting markers,
+                # never Markdown headings. Clean them before any heading repair.
+                line = re.sub(r"(\|\s*)#{1,6}\s+(?=[A-Za-z])", r"\1", line)
+                repaired.append(line.rstrip())
+                continue
+            # A heading marker embedded after prose is unambiguous when it is
+            # preceded by whitespace and followed by whitespace.
+            line = re.sub(r"(?<!^)[ \t]+(?=#{1,6}[ \t]+\S)", "\n\n", line)
+            repaired.append(line.rstrip())
+        output.append("\n".join(repaired))
+    text = "".join(output)
+
+    # Normalize a known heading form where the separator dash was mistakenly
+    # placed inside the bold marker: **Common Applications-** -> **Common Applications** -
+    text = re.sub(
+        r"\*\*((?:" + "|".join(re.escape(x) for x in sorted(_SECTION_LABELS, key=len, reverse=True)) + r"))\s*[-–—]\*\*",
+        r"**\1** -",
+        text,
+        flags=re.IGNORECASE,
+    )
+
+    # Promote only recognized section labels. This is intentionally narrower
+    # than generic dash splitting and leaves code fences and table rows intact.
+    text = _format_inline_sections(text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    return text.strip()
+
+def format_for_display(text: str, language: Optional[str] = None) -> str:
+    return format_response(text, language)
+
+def format_for_voice(text: str, language: Optional[str] = None) -> str:
+    """Return plain text for TTS while preserving words and paragraph breaks."""
+    formatted = format_response(text, language)
+    if not formatted:
+        return ""
+    output, in_fence = [], False
+    for line in formatted.split("\n"):
+        stripped = line.strip()
+        if stripped.startswith(("```", "~~~")):
+            in_fence = not in_fence
+            continue
+        if not in_fence:
+            line = re.sub(r"^\s{0,3}#{1,6}\s*", "", line)
+            line = re.sub(r"^\s*(?:[-*+]|\d+[.)])\s+", "", line)
+            line = re.sub(r"!\[([^\]]*)\]\([^)]+\)", r"\1", line)
+            line = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", line)
+            line = re.sub(r"(\*\*|__)(.*?)\1", r"\2", line)
+            line = re.sub(r"(?<!\*)\*(?!\*)(.*?)\*(?!\*)", r"\1", line)
+            line = re.sub(r"(?<!_)_(?!_)(.*?)_(?!_)", r"\1", line)
+            line = re.sub(r"`([^`]*)`", r"\1", line)
+        output.append(line)
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(output)).strip()
+
+if __name__ == "__main__":
+    examples = [
+        ("english", "##Artificial Intelligence\n\nAI is **useful**.\n- Example one"),
+        ("hindi", "##कृत्रिम बुद्धिमत्ता\n\nAI उपयोगी है।\n- पहला उदाहरण"),
+        ("manipuri", "##ꯃꯤꯇꯩ\n\nꯃꯁꯤ **ꯐꯖꯩ**।"),
+        ("manipuri_mtei", "##ꯃꯤꯇꯩ\n\nꯃꯁꯤ ꯐꯖꯩ।"),
+        ("tai_khamti", "##Example\n\nA paragraph.\n1. First item"),
+    ]
+    for language, sample in examples:
+        print(f"--- {language} ---")
+        print(format_response(sample, language))
+        print("[TTS]", format_for_voice(sample, language))

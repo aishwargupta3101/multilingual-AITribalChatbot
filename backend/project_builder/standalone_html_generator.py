@@ -473,6 +473,36 @@ def _repair_known_html_defects(html: str) -> str:
         flags=re.I,
     )
     html = html.replace("fadeElsfadeEls.forEach", "fadeEls.forEach")
+    html = html.replace('class="btn add-to<button class="btn add-to-cart"', 'class="btn add-to-cart"')
+    html = html.replace("getElementById('cart-list')", "getElementById('cart-items')")
+    html = html.replace('getElementById("cart-list")', 'getElementById("cart-items")')
+    html = html.replace("getElementById('checkout-success')", "getElementById('order-success')")
+    html = html.replace('getElementById("checkout-success")', 'getElementById("order-success")')
+    # Restore missing legacy demo feedback/checkout targets when the related
+    # script expects them. Keep these explicitly demo-only.
+    if "checkout-btn" in html and 'id="checkout-btn"' not in html:
+        form_pos = html.find('id="checkout-form"')
+        button_pos = html.find("<button", form_pos) if form_pos >= 0 else -1
+        if button_pos >= 0:
+            html = html[:button_pos] + '<button id="checkout-btn"' + html[button_pos + len("<button"):]
+    for form_id, message_id in (("login-form", "login-success"), ("register-form", "register-success")):
+        if message_id in html and f'id="{message_id}"' not in html:
+            form_pos = html.find(f'id="{form_id}"')
+            form_end = html.find("</form>", form_pos) if form_pos >= 0 else -1
+            if form_end >= 0:
+                message = f'<p id="{message_id}" class="tribal-demo-message" aria-live="polite"></p>'
+                html = html[:form_end] + message + html[form_end:]
+    # Remove prompt text accidentally copied into a visible paragraph.
+    prompt_markers = ("Design Requirements", "Additional coding instructions (optional)", "OUTPUT CONTRACT — NON-NEGOTIABLE", "CREATIVE DIRECTION — MAKE IT LOOK LIKE")
+    for prompt_marker in prompt_markers:
+        prompt_pos = html.casefold().find(prompt_marker.casefold())
+        if prompt_pos < 0:
+            continue
+        paragraph_start = html.rfind("<p", 0, prompt_pos)
+        paragraph_open_end = html.find(">", paragraph_start) if paragraph_start >= 0 else -1
+        paragraph_end = html.find("</p>", prompt_pos)
+        if paragraph_start >= 0 and paragraph_open_end >= 0 and paragraph_end >= 0:
+            html = html[:paragraph_open_end + 1] + "Explore the information and services available across the website." + html[paragraph_end:]
     # Some model responses incorrectly JSON-escape JS template literals. In a
     # script tag, \` and \${ are invalid or suppress interpolation; restore them.
     def repair_script(match: re.Match[str]) -> str:
@@ -487,6 +517,34 @@ def _repair_known_html_defects(html: str) -> str:
     html = re.sub(
         r"return\s+JSON\.parse\(\s*localStorage\.getItem\(\s*['\"]archireturn.*?;",
         'return null; // Demo auth is not persisted in the standalone frontend.',
+        html,
+        flags=re.I | re.S,
+    )
+    # Remove the legacy router block emitted by some models inside the main
+    # application script. Keep the surrounding product/cart/application logic.
+    # The shared Tribal router is installed centrally by _normalize_mult_page_navigation.
+    def remove_legacy_router(match: re.Match[str]) -> str:
+        opening, body, closing = match.group(1), match.group(2), match.group(3)
+        has_competing_router = (
+            re.search(r"function\s+showPage\s*\(", body, flags=re.I)
+            and re.search(r"addEventListener\s*\(\s*['\"]hashchange['\"]", body, flags=re.I)
+            and re.search(r"navLinks\.forEach", body, flags=re.I)
+        )
+        if has_competing_router:
+            cleaned, count = re.subn(
+                r"(?ms)^\s*//\s*Simple client.{0,10}side router\b.*?(?=^\s*//\s*Demo product data\b)",
+                "",
+                body,
+                count=1,
+            )
+            if count:
+                logger.info("Removed a competing model-generated website router")
+                body = cleaned
+        return opening + body + closing
+
+    html = re.sub(
+        r"(<script\b[^>]*>)(.*?)(</script\s*>)",
+        remove_legacy_router,
         html,
         flags=re.I | re.S,
     )
@@ -903,6 +961,7 @@ def _normalize_mult_page_navigation(
     route_style = '''<style id="tribal-ai-route-visibility">
 [data-page], [data-route-view], [data-view] { display:none !important; }
 [data-page].tribal-route-active, [data-route-view].tribal-route-active, [data-view].tribal-route-active { display:block !important; visibility:visible !important; opacity:1; }
+[data-page].tribal-route-active > section:not([data-page]):not([data-route-view]):not([data-view]) { display:block !important; }
 .tribal-page-enter { animation:tribalPageEnter .32s ease both; }
 @keyframes tribalPageEnter { from { opacity:.35; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
 .tribal-fallback-page { max-width:1180px; margin:0 auto; padding:clamp(24px,5vw,64px) clamp(18px,4vw,48px); }
@@ -944,13 +1003,51 @@ def _normalize_mult_page_navigation(
         html = router_script + html
     return html
 
+def _contains_raw_prompt_leak(html: str, user_instructions: str = "") -> bool:
+    """Detect copied prompt scaffolding in visible page copy without flagging normal prose."""
+    # Audit rendered text only. Prompt-like strings inside JS/CSS/comments are not
+    # customer-facing copy and should not cause a false rejection.
+    visible = re.sub(r"<!--.*?-->|<script\b[^>]*>.*?</script\s*>|<style\b[^>]*>.*?</style\s*>", " ", html, flags=re.I | re.S)
+    visible = html_unescape(re.sub(r"<[^>]+>", " ", visible))
+    visible = re.sub(r"\s+", " ", visible).casefold()
+    prompt_markers = (
+        "design requirements:", "additional coding instructions (optional)",
+        "output contract — non-negotiable", "creative direction — make it look like",
+        "functional integrity — required", "required fixes:",
+        "return exactly one complete index.html",
+    )
+    if any(marker in visible for marker in prompt_markers):
+        return True
+
+    # Catch distinctive user-provided instruction sentences copied verbatim.
+    # Ignore short/generic phrases that can naturally occur in website copy.
+    instruction = re.sub(r"\s+", " ", html_unescape(user_instructions or "")).strip().casefold()
+    if len(instruction) >= 60:
+        candidates = [part.strip(" .;:-") for part in re.split(r"[.!?\n]+", instruction)]
+        for phrase in candidates:
+            if len(phrase) >= 60 and phrase in visible:
+                return True
+    return False
+
+
 def _static_quality_audit(
     html: str,
     image_assets: list[dict[str, str]] | None = None,
     required_routes: list[str] | None = None,
+    user_instructions: str = "",
 ) -> list[str]:
     """Run deterministic checks for content, accessibility, responsiveness and visuals."""
     issues: list[str] = []
+    scripts_for_audit = "\n".join(re.findall(r"<script\b[^>]*>(.*?)</script\s*>", html, flags=re.I | re.S))
+    declared_ids = set(re.findall(r'id="([^"]+)"', html, flags=re.I) + re.findall(r"id='([^']+)'", html, flags=re.I))
+    referenced_ids = set(re.findall(r'getElementById\("([^"]+)"\)', scripts_for_audit, flags=re.I) + re.findall(r"getElementById\('([^']+)'\)", scripts_for_audit, flags=re.I))
+    missing_ids = sorted(referenced_ids - declared_ids)
+    if missing_ids:
+        issues.append("Fix JavaScript-to-DOM ID mismatches. Missing IDs: " + ", ".join(missing_ids))
+    if re.search(r"<button\b[^>]*>\s*<button\b", html, flags=re.I):
+        issues.append("Repair malformed nested button markup.")
+    if _contains_raw_prompt_leak(html, user_instructions):
+        issues.append("Remove raw user-prompt text from generated page content.")
     images = re.findall(r"<img\b[^>]*>", html, flags=re.I)
     svg_count = len(re.findall(r"<svg\b", html, flags=re.I))
     css_visual_count = len(re.findall(r"background-image\s*:", html, flags=re.I))
@@ -1104,6 +1201,7 @@ async def _repair_html_quality(
     headers: dict[str, str],
     image_assets: list[dict[str, str]] | None = None,
     required_routes: list[str] | None = None,
+    user_instructions: str = "",
 ) -> str:
     """Use one bounded model pass to repair observable quality problems."""
     if not issues:
@@ -1151,7 +1249,7 @@ async def _repair_html_quality(
         content = response.json()["choices"][0]["message"]["content"]
         repaired = _extract_html(content)
         repaired = _normalize_mult_page_navigation(repaired, required_routes)
-        repaired_issues = _static_quality_audit(repaired, image_assets, required_routes)
+        repaired_issues = _static_quality_audit(repaired, image_assets, required_routes, user_instructions)
         # Never accept a repair that is substantially shorter or adds more QA issues.
         if len(repaired) < min(len(html) * 0.65, 6500):
             logger.warning("Keeping original HTML: repair output was substantially shorter")
@@ -1193,6 +1291,41 @@ CREATIVE DIRECTION — MAKE IT LOOK LIKE AN ADVANCED AGENCY-BUILT WEBSITE
 Do NOT produce a generic template, plain document, default browser controls,
 or a minimal wireframe. Make deliberate visual decisions based on the business,
 audience, and content:
+
+DESIGN INTELLIGENCE — CREATE A DISTINCT DESIGN STRATEGY FOR EACH PROJECT
+Before writing markup, silently infer a compact design strategy from the user's
+brief. Do not print the strategy or expose internal reasoning. Make these choices
+consistent across every route:
+- Industry and audience fit: identify the actual industry, primary audience,
+  audience needs, trust expectations and the main conversion/action goal.
+- Brand personality: choose 3–5 fitting traits (for example: editorial, warm,
+  technical, playful, premium, calm, energetic or utilitarian) and express them
+  through layout, type, color, imagery and interaction—not just adjectives.
+- Visual signature: define one memorable motif or composition (such as a split
+  hero, oversized type, product stage, editorial image rail, geometric pattern,
+  map-like diagram or data-led visual) and reuse it selectively as a brand cue.
+- Palette: choose a restrained palette with accessible foreground/background
+  pairings, one primary action color, supporting neutrals and a deliberate accent.
+  Avoid defaulting to the same green/white or purple gradient for unrelated briefs.
+- Typography: select a display/body hierarchy with clear scale, line length,
+  weight and responsive sizing. Use a safe fallback stack for every remote font.
+- Layout grammar: choose a small set of complementary section patterns and vary
+  page composition. Do not repeat identical hero-and-three-card sections across
+  every route or project.
+- Imagery: match subject, crop, lighting and visual tone to the user's industry
+  and audience. Prefer supplied image assets; when unavailable, create purposeful
+  inline SVG/CSS illustrations or product compositions rather than empty panels.
+- Conversion hierarchy: make the primary action obvious, keep secondary actions
+  quieter, and place trust, proof and supporting information where users need it.
+- Responsive behavior: define how the signature composition adapts at mobile,
+  tablet and desktop widths; prevent horizontal overflow and cramped controls.
+- Accessibility: maintain readable contrast, visible focus, semantic landmarks,
+  keyboard-operable controls, descriptive labels and reduced-motion support.
+
+The final result must look deliberately designed for the specific brief. Two
+unrelated project briefs must not receive the same palette, hero composition,
+section order and card treatment by default. Preserve one coherent brand system
+within a project while giving its individual pages distinct, purposeful layouts.
 - Establish a memorable art direction: strong hero composition, confident
   typography, rich but controlled palette, intentional whitespace, layered
   surfaces, depth, and clear visual hierarchy.
@@ -1220,6 +1353,25 @@ audience, and content:
 - The design must feel intentionally art-directed for THIS brief, not copied
   from a generic starter theme.
 
+FUNCTIONAL INTEGRITY — REQUIRED
+- Compare every literal getElementById() reference against a real HTML element ID.
+- Do not create duplicate IDs or multiple competing submit handlers for one form.
+- Keep cart list, count, empty state, quantities, remove controls and totals in sync.
+- Keep checkout/login/register feedback elements aligned with their form markup.
+- Never create malformed nested buttons or broken template literals.
+- Never paste the full user prompt into a fallback route.
+- Do not invent business history, delivery promises, certifications, testimonials,
+  addresses, real stock or unprovided prices. Label sample prices as illustrative.
+- Frontend-only order, payment, login and contact actions must be clearly labelled demo.
+
+RETAIL DESIGN SYSTEM
+- For grocery/retail, design a complete branded storefront: announcement bar,
+  refined header, category discovery, editorial hero, best-seller merchandising,
+  promotional feature band, delivery/trust information and footer.
+- Use varied layouts instead of repeating the same card grid. Establish consistent
+  design tokens for typography, spacing, color, radius, shadow and image crop.
+- Keep admin/dashboard tools out of public customer navigation unless requested.
+
 RICH PAGE CONTENT AND POLISHED USER EXPERIENCE
 - Every requested route must feel like a complete page, not a title with one short paragraph.
   Give each route its own page heading, useful introduction, 2–4 relevant content blocks,
@@ -1235,6 +1387,7 @@ RICH PAGE CONTENT AND POLISHED USER EXPERIENCE
   addresses, metrics or certifications.
 - Add a coherent motion system: page entrance, reveal-on-scroll, restrained image zoom,
   button feedback and menu transitions. Keep motion purposeful, lightweight and accessible.
+  Respect prefers-reduced-motion by disabling non-essential transitions and scroll reveals.
   Re-trigger reveal setup after each route change so newly opened pages animate correctly.
 - Make mobile navigation, validation messages, filter states, empty states and success states
   visually polished. Every interaction should give the user clear feedback.
@@ -1714,11 +1867,11 @@ async def generate_standalone_html(
                 client, headers, payload, blueprint, required_routes
             )
             html = _normalize_mult_page_navigation(html, required_routes, blueprint, image_assets)
-            issues_before = _static_quality_audit(html, image_assets, required_routes)
+            issues_before = _static_quality_audit(html, image_assets, required_routes, additional_instructions)
             repair_used = False
             if AUTO_REPAIR_HTML_WITH_LLM and issues_before:
                 html = await _repair_html_quality(
-                    html, issues_before, blueprint, client, headers, image_assets, required_routes
+                    html, issues_before, blueprint, client, headers, image_assets, required_routes, additional_instructions
                 )
                 html = _normalize_mult_page_navigation(html, required_routes, blueprint, image_assets)
                 repair_used = True
@@ -1727,13 +1880,16 @@ async def generate_standalone_html(
                     "Skipped secondary Groq HTML repair to conserve tokens; deterministic repairs and route wiring are applied locally. Issues: %d",
                     len(issues_before),
                 )
-            issues_after = _static_quality_audit(html, image_assets, required_routes)
+            issues_after = _static_quality_audit(html, image_assets, required_routes, additional_instructions)
             critical_navigation_failures = [
                 issue for issue in issues_after
                 if issue.startswith("Multi-page navigation wiring is inconsistent or incomplete.")
                 or issue.startswith("Implement true separate client-side page views for every requested route")
                 or issue.startswith("A control calls router.navigate but no router object is defined.")
                 or issue.startswith("The JavaScript contains a malformed localStorage/getUser expression")
+                or issue.startswith("Fix JavaScript-to-DOM ID mismatches.")
+                or issue.startswith("Repair malformed nested button markup.")
+                or issue.startswith("Remove raw user-prompt text from generated page content.")
             ]
             if critical_navigation_failures:
                 raise StandaloneHTMLGenerationError(

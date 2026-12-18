@@ -6,37 +6,11 @@ from components.response_formatter import format_for_display
 from components.visual_renderer import extract_mermaid_blocks, render_mermaid_diagrams
 
 def normalize_assistant_markdown(content):
-    """Normalize prose Markdown while preserving fenced code blocks."""
-    content = str(content or "").replace("\r\n", "\n").replace("\r", "\n")
-    content = content.replace("\\n", "\n")
-
-    # Process only prose segments. Regex cleanup must never rewrite code.
-    parts = re.split(r"(?ms)(^```[^\n]*\n.*?^```[ \t]*$|^~~~[^\n]*\n.*?^~~~[ \t]*$)", content)
-    normalized = []
-    for part in parts:
-        if part.startswith("```") or part.startswith("~~~"):
-            normalized.append(part)
-            continue
-        part = re.sub(r"(?m)^(#{1,6})(?=[^#\s])", r"\1 ", part)
-        part = re.sub(
-            r"(?i)\b(Definition|Explanation|Examples|Applications\s*/\s*Importance|Summary|Key Concepts)(?=[A-Z])",
-            r"\1\n\n", part,
-        )
-        part = re.sub(r"(\*\*[^*\n]+?\*\*)(?=[A-Za-z0-9])", r"\1 ", part)
-        part = re.sub(r"(?m)(?<!^)\s+([-*+]\s+)", r"\n\1", part)
-        part = re.sub(r"(?m)(?<!^)\s+(\d+[.)]\s+)", r"\n\1", part)
-        part = re.sub(r"\n{3,}", "\n\n", part)
-
-        # Prevent a long introductory paragraph wrapped entirely in Markdown
-        # bold from appearing as a wall of bold text. Keep short bold labels
-        # and inline emphasis unchanged.
-        part = re.sub(
-            r"(?m)^\s*\*\*([^*\n]{100,})\*\*\s*$",
-            lambda match: match.group(1).strip(),
-            part,
-        )
-        normalized.append(part)
-    return "".join(normalized).strip()
+    """Normalize transport newlines only; Markdown structure is handled once downstream."""
+    content = str(content or "").replace("\\r\\n", "\\n").replace("\\r", "\\n")
+    # Some providers persist escaped newline sequences instead of real line breaks.
+    # Do not rewrite fenced code contents beyond restoring those transport escapes.
+    return content.replace("\\\\n", "\\n").strip()
 
 
 def html_block(content):

@@ -59,3 +59,9 @@ async def update_project_metadata(
         {"$set": payload},
     )
     return result.matched_count > 0
+
+
+async def delete_user_project(project_id: str, user_id: str) -> bool:
+    """Delete metadata only when the authenticated user owns the project."""
+    result = await _projects().delete_one({"project_id": project_id, "user_id": user_id})
+    return result.deleted_count > 0

@@ -16,6 +16,7 @@ class ToolDefinition:
     input_schema: Mapping[str, Any]
     category: str
     enabled: bool = True
+    requires_confirmation: bool = False
 
 
 _QUERY_SCHEMA = {

@@ -25,7 +25,7 @@ def _repair_heading_spacing(text: str) -> str:
             in_fence = not in_fence
             output.append(line)
             continue
-        if not in_fence:
+        if not in_fence and not line.lstrip().startswith("|"):
             match = re.match(r"^(\s{0,3}#{1,6})(?!#)(?=\S)(\S.*)$", line)
             if match:
                 line = f"{match.group(1)} {match.group(2)}"
@@ -180,6 +180,223 @@ def _remove_rendering_artifacts(text: str) -> str:
     # Do not attempt to reconstruct code from serialized object placeholders.
     return re.sub(r"\n{3,}", "\n\n", text).strip()
 
+
+def _final_structural_repair(text: str) -> str:
+    """Repair common flattened headings/captions without touching code or table structure."""
+    lines = text.split("\n")
+    out = []
+    i = 0
+    in_fence = False
+    table_sep = re.compile(r"^\s*\|?\s*:?-{3,}\s*(?:\|\s*:?-{3,}\s*)+\|?\s*$")
+    known = ("Summary", "Key Differences", "Key Approaches", "Common Applications", "Comparison Table")
+    while i < len(lines):
+        line = lines[i]
+        if line.lstrip().startswith(("```", "~~~")):
+            in_fence = not in_fence
+            out.append(line)
+            i += 1
+            continue
+        if in_fence:
+            out.append(line)
+            i += 1
+            continue
+        # A caption may be fused to the first table header row.
+        if i + 1 < len(lines) and table_sep.match(lines[i + 1]):
+            m = re.match(r"^\s*Comparison\s+Table\s*(?:\|\s*(.*)|Aspect\s*\|\s*(.*))\s*$", line, re.I)
+            if m:
+                tail = m.group(1) if m.group(1) is not None else m.group(2)
+                header = "| " + ("Aspect | " if m.group(2) is not None else "") + tail.strip()
+                out.extend(["### Comparison Table", "", header, lines[i + 1]])
+                i += 2
+                while i < len(lines) and lines[i].lstrip().startswith("|"):
+                    out.append(re.sub(r"(?<=\|)\s*#{1,6}\s*(?=[^|])", " ", lines[i]))
+                    i += 1
+                continue
+        # Normalize table rows independently; heading syntax inside a cell is text, not a heading.
+        if line.lstrip().startswith("|"):
+            out.append(re.sub(r"(?<=\|)\s*#{1,6}\s*(?=[^|])", " ", line))
+            i += 1
+            continue
+        # Bold section label with a dash inside the emphasis markers.
+        m = re.match(r"^\s*\*\*(Common Applications|Importance with Examples|Key Approaches|Key Differences)-\*\*\s*(.*)$", line, re.I)
+        if m:
+            out.extend([f"### {m.group(1)}", ""])
+            body = m.group(2).strip()
+            body = re.sub(r"(?<=[.!?])\s*-\s+(?=[A-Z])", "\n- ", body)
+            if m.group(1).lower() == "importance with examples":
+                body = re.sub(r"(?<!^)(?<!\n)\s*(Efficiency Gains|Enhanced Decisions):", r"\n- **\1**:", body)
+                body = re.sub(r"^\s*(Efficiency Gains|Enhanced Decisions):", r"- **\1**:", body)
+            if body:
+                if not body.startswith(("- ", "* ", "+ ")):
+                    body = "- " + body
+                out.extend(body.split("\n"))
+            i += 1
+            continue
+        # A long bold span beginning with a section title is a heading plus list content.
+        m = re.match(r"^\s*\*\*(Key Differences|Key Approaches|Common Applications)-\s*(.*?)\*\*\s*$", line, re.I)
+        if m:
+            out.extend([f"### {m.group(1)}", ""])
+            body = re.sub(r"\s+-\s+(?=[A-Z])", "\n- ", m.group(2).strip())
+            out.extend(body.split("\n"))
+            i += 1
+            continue
+        # Bold heading directly glued to its paragraph.
+        m = re.match(r"^\s*\*\*(Summary|Key Differences|Key Approaches|Common Applications)\*\*\s*(.*)$", line, re.I)
+        if m and m.group(2):
+            body = m.group(2).strip()
+            if body.startswith("-"):
+                body = "- " + body.lstrip("- ")
+            out.extend([f"### {m.group(1)}", "", body])
+            i += 1
+            continue
+        # Plain heading accidentally concatenated with the next sentence.
+        matched = False
+        for heading in known:
+            m = re.match(r"^\s*" + re.escape(heading) + r"(?=[A-Z])(.+)$", line, re.I)
+            if m:
+                out.extend([f"### {heading}", "", m.group(1)])
+                matched = True
+                break
+        if matched:
+            i += 1
+            continue
+        # Split additional inline bold section labels that follow a preceding sentence.
+        line = re.sub(
+            r"(?<=[.!?])\s*\*\*(Importance with Examples|Common Applications|Key Approaches|Key Differences)-\*\*",
+            lambda m: "\n\n### " + m.group(1) + "\n\n",
+            line,
+            flags=re.I,
+        )
+        # Remove heading hashes that were emitted inside table cells.
+        if "|" in line and not line.lstrip().startswith("#"):
+            line = re.sub(r"(?<=\|)\s*#{1,6}\s*(?=[^|])", " ", line)
+        # Unbolded section labels followed by a dash and explanatory text.
+        m = re.match(r"^\s*(Key Differences|Key Approaches|Common Applications)\s*-\s*(.+)$", line, re.I)
+        if m:
+            out.extend([f"### {m.group(1)}", "", m.group(2)])
+            i += 1
+            continue
+        out.append(line)
+        i += 1
+    return "\n".join(out)
+
+
+def _normalize_flattened_prose(text: str) -> str:
+    """Repair common provider/translation flattening without editing code or tables."""
+    lines = text.split("\n")
+    out = []
+    in_fence = False
+    table_sep = re.compile(r"^\s*\|?\s*:?-{3,}\s*(?:\|\s*:?-{3,}\s*)+\|?\s*$")
+    section_words = (
+        "definition", "overview", "core idea", "core concepts", "core techniques",
+        "key techniques", "key features", "key points", "key differences",
+        "key approaches", "common applications", "applications", "everyday examples",
+        "examples", "how it works", "how it works", "how it is measured",
+        "how developers use them", "main causes", "key impacts", "mitigation strategies",
+        "why it matters", "why it matters", "why ios ai matters", "typical ranges",
+        "relationship", "summary", "in short", "built-in ai services",
+        "built in ai services", "importance", "advantages", "disadvantages",
+        "steps", "process", "features", "use cases",
+    )
+    section_pattern = "|".join(sorted((re.escape(x) for x in section_words), key=len, reverse=True))
+
+    def split_numbered_steps(value: str) -> str:
+        # Split only a consecutive numbered sequence (1., 2., 3.); avoids years/decimals.
+        value = re.sub(r"(?<=[A-Za-z])(?=1[.)]\s+)", "\n", value)
+        matches = list(re.finditer(r"(?<!\w)(\d{1,2})[.)]\s+", value))
+        if len(matches) < 2:
+            return value
+        nums = [int(m.group(1)) for m in matches]
+        if nums[:2] != [1, 2] or any(b != a + 1 for a, b in zip(nums, nums[1:])):
+            return value
+        first = matches[0].start()
+        prefix = value[:first].rstrip()
+        chunks = []
+        for idx, match in enumerate(matches):
+            end = matches[idx + 1].start() if idx + 1 < len(matches) else len(value)
+            chunks.append(f"{match.group(1)}. {value[match.end():end].strip()}")
+        if prefix:
+            prefix = prefix.strip()
+            if prefix and len(prefix) <= 70 and not re.search(r"[.!?]", prefix):
+                prefix = "### " + prefix
+            return prefix + "\n\n" + "\n".join(chunks)
+        return "\n".join(chunks)
+
+    for idx, original in enumerate(lines):
+        line = original
+        stripped = line.strip()
+        if stripped.startswith(("```", "~~~")):
+            in_fence = not in_fence
+            out.append(line)
+            continue
+        if in_fence:
+            out.append(line)
+            continue
+
+        # Common glued comparison-table captions.
+        table_caption = re.match(r"^\s*Comparison\s+Table\s*(?:\|\s*(.*)|Aspect\s*\|\s*(.*))$", line, re.I)
+        if table_caption and idx + 1 < len(lines) and table_sep.match(lines[idx + 1]):
+            tail = table_caption.group(1) if table_caption.group(1) is not None else table_caption.group(2)
+            out.extend(["### Comparison Table", "", "| " + ("Aspect | " if table_caption.group(2) is not None else "") + tail.strip()])
+            continue
+        if stripped.startswith("|") or (idx + 1 < len(lines) and table_sep.match(lines[idx + 1])):
+            out.append(line)
+            continue
+
+        # Bold heading/label glued to its body: **Summary**text or **Definition-** text.
+        m = re.match(r"^\s*\*\*([^*\n]{2,65}?)\s*(?:[-:])?\*\*\s*(.*)$", line)
+        if m and m.group(2):
+            label, body = m.group(1).strip(" -:"), m.group(2).strip()
+            if label and not re.search(r"[.!?]", label):
+                canonical = label[0].upper() + label[1:]
+                out.extend([f"### {canonical}", ""])
+                out.append(body)
+                continue
+
+        # Unbolded section label followed by a dash/colon, using a conservative
+        # section vocabulary so ordinary sentences are not promoted to headings.
+        m = re.match(r"^\s*(" + section_pattern + r")\s*[-:]\s*(.+)$", line, re.I)
+        if m:
+            label, body = m.group(1), m.group(2).strip()
+            out.extend([f"### {label[0].upper() + label[1:]}", ""])
+            body = re.sub(
+                r"\s*-\s*(?=(?:Privacy|Performance|Ecosystem|Training|Depth|Efficiency|Enhanced Decisions)\s*:)",
+                "\n- ", body, flags=re.I,
+            )
+            out.append(body)
+            continue
+
+        # A bold section label appearing after prose is promoted to its own heading.
+        line = re.sub(
+            r"(?<=[.!?])\s+\*\*(" + section_pattern + r")\s*[-:]?\*\*\s*",
+            lambda x: "\n\n### " + x.group(1)[0].upper() + x.group(1)[1:] + "\n\n",
+            line, flags=re.I,
+        )
+        # Separate numbered steps even when the provider flattened them into one line.
+        line = split_numbered_steps(line)
+
+        # Turn inline label-value pairs into readable bullets for common explanatory sections.
+        if not line.startswith("#") and not line.lstrip().startswith(("-", "* ", "+ ")):
+            line = re.sub(
+                r"\s*-?\s+(?=(?:Privacy|Performance|Ecosystem|Training|Depth|Efficiency|"
+                r"Enhanced Decisions|Carbon sequestration|Policy measures|Deforestation|"
+                r"Industrial processes)\s*:)",
+                "\n- ",
+                line,
+                flags=re.I,
+            )
+        out.append(line)
+
+    text = "\n".join(out)
+    text = re.sub(r"(?m)^## (Summary|Key Differences|Key Approaches|Common Applications)$", r"### \1", text)
+    # Clean heading hashes that leaked into table cells, preserving cell content.
+    rows = []
+    for line in text.split("\n"):
+        if line.lstrip().startswith("|"):
+            line = re.sub(r"(?<=\|)\s*#{1,6}\s*(?=[^|])", " ", line)
+        rows.append(line)
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(rows)).strip()
+
 def format_response(text: str, language: Optional[str] = None) -> str:
     """Normalize Markdown layout for English, Hindi, Manipuri, Tai Khamti, and other languages."""
     if text is None:
@@ -191,6 +408,8 @@ def format_response(text: str, language: Optional[str] = None) -> str:
     text = text.replace("\u00a0", " ")
     text = _remove_rendering_artifacts(text)
     text = _repair_fenced_code_blocks(text)
+    # Repair recognizable flattened structures before generic Markdown cleanup.
+    text = _final_structural_repair(text)
     text = _repair_heading_spacing(text)
 
     # Repair heading markers that translation has joined to Gujarati
@@ -205,13 +424,9 @@ def format_response(text: str, language: Optional[str] = None) -> str:
             repaired.append(line)
             continue
 
-        if not in_fence:
-            # Turn inline heading markers into proper Markdown headings.
-            line = re.sub(
-                r"(?<!\S)(#{1,6})(?=\S)",
-                r"\n\1 ",
-                line,
-            )
+        if not in_fence and not stripped.startswith("|"):
+            # Heading spacing was repaired by _repair_heading_spacing above.
+            # Do not split an already-valid heading marker here.
             # Remove stray emphasis markers at the end of a line.
             line = re.sub(r"[ \t]+\*{1,2}[ \t]*$", "", line)
             line = re.sub(r"[ \t]+_{1,2}[ \t]*$", "", line)
@@ -247,7 +462,11 @@ def format_response(text: str, language: Optional[str] = None) -> str:
                 line = line.replace("**", "")
         output.append(line.rstrip())
     text = "\n".join(output)
+    text = _final_structural_repair(text)
+    text = re.sub(r"(?m)(### Importance with Examples\n\n)\s*(Efficiency Gains|Enhanced Decisions):", r"\1- **\2**:", text)
+    text = re.sub(r"(?m)^\s*(Enhanced Decisions):", r"- **\1**:", text)
     text = re.sub(r"\n{3,}", "\n\n", text)
+    text = _normalize_flattened_prose(text)
     return text.strip()
 
 def format_for_display(text: str, language: Optional[str] = None) -> str:

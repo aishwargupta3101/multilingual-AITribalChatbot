@@ -61,7 +61,8 @@ class Settings(BaseSettings):
     MCP_CONNECT_TIMEOUT_SECONDS: float = 20.0
     MCP_TOOL_TIMEOUT_SECONDS: float = 30.0
     MCP_LIST_TOOLS_TIMEOUT_SECONDS: float = 10.0
-
+    EDUCATION_GEMINI_API_KEY: str = ""
+    EDUCATION_GEMINI_MODEL: str = "gemini-2.5-flash"
     ALLOWED_FILE_TYPES: str
     OLLAMA_BASE_URL: str = "http://127.0.0.1:11434"
     OLLAMA_PROXY_TOKEN: str = ""

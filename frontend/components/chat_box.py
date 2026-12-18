@@ -39,49 +39,23 @@ def _queue_prompt(prompt):
 
 
 def _with_visual_format_hint(question):
-    """
-    Add strict teaching and visual-format instructions without exposing them
-    in the rendered user bubble or stored-history display.
-    """
-    text = str(question or "").strip()
-    visual_instruction = (
-        "\\n\\n[TRIBAL AI RESPONSE FORMAT — follow these rules strictly: "
-        "Teach the concept to a curious student in clear, natural language. "
-        "Start with a concise plain-language explanation, then use a small number "
-        "of useful headings, short paragraphs, and meaningful bullets. Explain "
-        "technical terms when first introduced. Use an analogy only when it helps. "
-        "VISUAL RULE: Decide whether a diagram materially improves understanding. "
-        "For processes, pipelines, architectures, networks, data flows, or connected "
-        "components, include exactly one Mermaid diagram in a fenced ```mermaid code "
-        "block immediately after the short paragraph introducing that process. "
-        "Use only simple valid Mermaid flowchart syntax: start with `flowchart TD` "
-        "or `flowchart LR`, give every node a short readable label, and connect nodes "
-        "with ordinary arrows. Keep diagrams compact (about 3–7 nodes where possible). "
-        "After the diagram, explain its flow in a few sentences. "
-        "ABSOLUTELY FORBIDDEN: ASCII art, text boxes made from +--- or | characters, "
-        "arrow-only text drawings, pseudo-diagrams in ordinary code blocks, or headings "
-        "such as 'Simple Diagram (textual representation)'. Never substitute a text "
-        "drawing for Mermaid. If a diagram is not useful, omit it completely and explain "
-        "normally; do not create a textual substitute. "
-        "TABLE RULE: use a Markdown table only for at least 3 comparable items, with a "
-        "header, separator, and one complete row per item. Never create pipe-separated "
-        "pseudo-tables. Numbered lists must start at 1 and be sequential. Every bullet "
-        "must be a complete point with its explanation. Proofread spacing, headings, "
-        "and formatting. Avoid repetition, unnecessary sections, and oversized answers.]"
-    )
-    return text + visual_instruction
+    """Compatibility helper: return only the user's actual question."""
+    return str(question or "").strip()
 
 
 def _clean_stored_user_message(content):
     """Hide legacy presentation instructions saved in older chat records."""
     text = str(content or "")
-    marker = "\\n\\n[Tribal AI teaching and presentation instructions:"
-    if marker in text:
-        text = text.split(marker, 1)[0]
-    # Also handle records where line endings were normalized before persistence.
-    marker_plain = "[Tribal AI teaching and presentation instructions:"
-    if marker_plain in text:
-        text = text.split(marker_plain, 1)[0].rstrip()
+    markers = (
+        "\\n\\n[TRIBAL AI RESPONSE FORMAT",
+        "\\n\\n[Tribal AI teaching and presentation instructions:",
+        "[TRIBAL AI RESPONSE FORMAT",
+        "[Tribal AI teaching and presentation instructions:",
+    )
+    positions = [text.lower().find(marker.lower()) for marker in markers]
+    positions = [position for position in positions if position >= 0]
+    if positions:
+        text = text[:min(positions)]
     return text.strip()
 
 
@@ -106,12 +80,12 @@ def ask_ai(question):
     if get_language().strip().lower() == "santali":
         from api.santali_chat_bridge import ask_santali_question
         return ask_santali_question(
-            question=_with_visual_format_hint(question),
+            question=str(question or "").strip(),
             session_id=st.session_state.session_id,
         )
     try:
         response = APIClient.chat(
-            question=_with_visual_format_hint(question),
+            question=str(question or "").strip(),
             session_id=st.session_state.session_id,
             language=get_language()
         )
@@ -178,7 +152,7 @@ def ask_ai_stream(question, placeholder):
     answer_parts = []
     final_response = None
     for event in APIClient.chat_stream(
-            question=_with_visual_format_hint(question),
+            question=str(question or "").strip(),
             session_id=st.session_state.session_id,
             language=get_language(),
     ):

@@ -6,7 +6,7 @@ This module is not connected to ChatService or public routes in this phase.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Dict, List, Optional
 
 from backend.agents.agent_planner import AgentPlan, AgentPlanStep, AgentPlanner
@@ -103,11 +103,21 @@ class MultiStepAgent:
             execution_enabled=False,
         )
 
-    async def run(self, plan: AgentPlan) -> MultiStepExecution:
+    def authorize(self, plan: AgentPlan) -> AgentPlan:
+        """Return an execution-enabled copy after a trusted caller approves it."""
+        if not isinstance(plan, AgentPlan):
+            raise TypeError("plan must be an AgentPlan")
+        return replace(plan, execution_enabled=True)
+
+    async def run(self, plan: AgentPlan, *, confirmed: bool = False) -> MultiStepExecution:
         if self.executor is None:
             raise RuntimeError("safe tool executor is required to run a plan")
         if not isinstance(plan, AgentPlan):
             raise TypeError("plan must be an AgentPlan")
+        if not plan.execution_enabled:
+            raise PermissionError("plan execution is disabled; authorize the plan first")
+        if plan.requires_confirmation and not confirmed:
+            raise PermissionError("explicit confirmation is required for this plan")
         if not plan.steps or len(plan.steps) > self.MAX_STEPS:
             raise ValueError(f"plan must contain between 1 and {self.MAX_STEPS} steps")
 
@@ -121,7 +131,7 @@ class MultiStepAgent:
                     error=f"Unmet dependency: {', '.join(sorted(missing))}",
                 )
             outcome = await self.executor.execute(
-                step.tool_name, dict(step.arguments), confirmed=False
+                step.tool_name, dict(step.arguments), confirmed=confirmed
             )
             result_dict = outcome.to_dict() if hasattr(outcome, "to_dict") else {
                 "success": bool(getattr(outcome, "success", False)),

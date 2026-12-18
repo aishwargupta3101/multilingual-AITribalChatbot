@@ -41,12 +41,12 @@ def _extract_message_text(message: Any) -> str:
     return ""
 
 class GroqLLM:
-    def __init__(self, api_key: str | None = None):
+    def __init__(self, api_key: str | None = None, model: str | None = None):
         self.api_key = (
                 api_key or settings.GROQ_API_KEY
         ).strip()
 
-        self.model = settings.GROQ_MODEL.strip()
+        self.model = (model or settings.GROQ_MODEL).strip()
         self.timeout = settings.GROQ_TIMEOUT_SECONDS
         self.temperature = settings.GROQ_TEMPERATURE
         self.max_tokens = settings.GROQ_MAX_TOKENS
@@ -215,59 +215,7 @@ class GroqLLM:
             logger.info("Hosted LLM stream completed in %.2f seconds.", time.perf_counter() - started)
         except Exception:
             logger.exception(
-                "Hosted LLM streaming failed after %.2f seconds.",
-                time.perf_counter() - started
+                "Hosted LLM streaming failed after %.2f seconds; handing control to provider fallback.",
+                time.perf_counter() - started,
             )
-            if yielded_any:
-                raise
-            logger.warning("Retrying Groq request without streaming.")
-            try:
-                fallback_payload = dict(payload)
-                fallback_payload["stream"] = False
-                response = await self.client.post(
-                    GROQ_API_URL,
-                    json=fallback_payload
-                )
-                if response.is_error:
-                    logger.error(
-                        "Groq non-streaming fallback API error %s: %s",
-                        response.status_code, response.text[:1000]
-                    )
-                response.raise_for_status()
-                data = response.json()
-                choices = data.get("choices") or []
-                message = (choices[0].get("message") or {}) if choices else {}
-                content = _extract_message_text(message)
-                if not content:
-                    finish_reason = choices[0].get("finish_reason") if choices else None
-                    logger.warning(
-                        "Groq fallback returned empty text | finish_reason=%s | choice_count=%s | response_keys=%s",
-                        finish_reason, len(choices), sorted(data.keys()) if isinstance(data, dict) else []
-                    )
-                    retry_payload = dict(fallback_payload)
-                    retry_payload["max_completion_tokens"] = max(self.max_tokens, 1024)
-                    retry_response = await self.client.post(GROQ_API_URL, json=retry_payload)
-                    if retry_response.is_error:
-                        logger.error(
-                            "Groq empty-response retry API error %s: %s",
-                            retry_response.status_code, retry_response.text[:1000]
-                        )
-                    retry_response.raise_for_status()
-                    retry_data = retry_response.json()
-                    retry_choices = retry_data.get("choices") or []
-                    retry_message = (retry_choices[0].get("message") or {}) if retry_choices else {}
-                    content = _extract_message_text(retry_message)
-                    if not content:
-                        retry_reason = retry_choices[0].get("finish_reason") if retry_choices else None
-                        raise RuntimeError(
-                            "Groq returned no text after the non-streaming retry "
-                            f"(finish_reason={retry_reason!r}, choices={len(retry_choices)})."
-                        )
-                logger.info(
-                    "Groq non-streaming fallback succeeded in %.2f seconds.",
-                    time.perf_counter() - started
-                )
-                yield AIMessage(content=content)
-            except Exception:
-                logger.exception("Groq non-streaming fallback failed.")
-                raise
+            raise

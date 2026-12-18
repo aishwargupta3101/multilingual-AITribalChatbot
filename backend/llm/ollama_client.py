@@ -32,7 +32,7 @@ def _convert_messages(messages: List[BaseMessage]) -> List[Dict[str, str]]:
     return converted
 
 class OllamaLLM:
-    def __init__(self):
+    def __init__(self, model: str | None = None):
         base_url = settings.OLLAMA_BASE_URL.rstrip("/")
         headers = {}
         if settings.OLLAMA_PROXY_TOKEN:
@@ -44,7 +44,7 @@ class OllamaLLM:
             headers=headers,
             timeout=300.0
         )
-        self.model = settings.LLAMA_MODEL
+        self.model = (model or settings.LLAMA_MODEL).strip()
 
     def _options(self) -> Dict[str, Any]:
         options = {}

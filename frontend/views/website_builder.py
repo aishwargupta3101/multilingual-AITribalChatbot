@@ -1,6 +1,7 @@
 import os
 import json
 import io
+import html as html_lib
 import zipfile
 import time
 import requests
@@ -22,6 +23,11 @@ PROJECT_EDIT_URL = f"{PROJECTS_URL}/{{project_id}}/edit"
 PROJECT_PREVIEW_URL = f"{PROJECTS_URL}/{{project_id}}/preview"
 DOCKER_PREVIEW_URL = f"{PROJECTS_URL}/{{project_id}}/docker-preview"
 FUNCTIONAL_AUDIT_URL = f"{PROJECTS_URL}/{{project_id}}/functional-audit"
+
+
+def _safe_html(value):
+    """Escape dynamic values before placing them in trusted Streamlit HTML."""
+    return html_lib.escape(str(value or ""), quote=True)
 
 
 def apply_design():
@@ -483,10 +489,33 @@ def _show_code_workspace(project_id, project_name, files, state_key):
             "Source code", value=visual_draft, height=570,
             key=editor_key, label_visibility="collapsed",
         )
-        if st.button(
-            "💾 Save changes", type="primary", use_container_width=True,
-            key=f"{state_key}_save_{selected}",
-        ):
+        has_unsaved_changes = edited_content != files[selected]
+        if has_unsaved_changes:
+            st.warning("You have unsaved changes. Save them to update the project, or discard the draft.")
+        else:
+            st.caption("All changes are saved.")
+
+        save_col, reset_col = st.columns(2)
+        with save_col:
+            save_clicked = st.button(
+                "💾 Save changes", type="primary", use_container_width=True,
+                disabled=not has_unsaved_changes,
+                key=f"{state_key}_save_{selected}",
+            )
+        with reset_col:
+            reset_clicked = st.button(
+                "↶ Discard draft", use_container_width=True,
+                disabled=not has_unsaved_changes,
+                key=f"{state_key}_discard_{selected}",
+            )
+        if reset_clicked:
+            st.session_state[revision_key] = revision + 1
+            st.session_state[f"{state_key}_visual_base_{selected}"] = files[selected]
+            st.session_state[f"{state_key}_visual_draft_{selected}"] = files[selected]
+            st.session_state[f"{state_key}_visual_undo_{selected}"] = []
+            st.session_state[f"{state_key}_visual_redo_{selected}"] = []
+            st.rerun()
+        if save_clicked:
             try:
                 save_project_file(project_id, selected, edited_content)
                 files[selected] = edited_content
@@ -594,11 +623,17 @@ def _show_code_workspace(project_id, project_name, files, state_key):
 
     if provider != "v0":
         st.divider()
-        st.markdown("### ✨ Ask Qwen3 to modify this file")
+        st.markdown("### ✨ Edit an existing page with AI")
+        target_scope = st.text_input(
+            "Page or component to update",
+            placeholder="Example: Home page hero, Products page, Contact form, navigation",
+            key=f"{state_key}_target_scope_{selected}",
+            help="Name the exact page or component. For a single index.html project, the AI edits that file while being instructed to preserve unrelated sections.",
+        )
         instruction = st.text_area(
             "Describe the change",
-            placeholder="Example: Improve the mobile layout and add a responsive product search.",
-            height=100, key=f"{state_key}_instruction_{selected}",
+            placeholder="Example: On the Products page, add category filters and improve product cards. Do not change other pages.",
+            height=110, key=f"{state_key}_instruction_{selected}",
         )
         if st.button(
             "🤖 Apply AI changes", type="primary", use_container_width=True,
@@ -608,8 +643,17 @@ def _show_code_workspace(project_id, project_name, files, state_key):
                 st.warning("Please describe the change you want.")
             else:
                 try:
-                    with st.spinner("Qwen3 is revising the selected source file..."):
-                        result = request_ai_file_edit(project_id, selected, instruction.strip())
+                    scoped_instruction = instruction.strip()
+                    if target_scope.strip():
+                        scoped_instruction = (
+                            f"TARGET PAGE/COMPONENT: {target_scope.strip()}\n"
+                            "STRICT SCOPE: Change only the named page/component and the minimum shared styles or scripts required. "
+                            "Preserve all unrelated pages, routes, content, existing functionality, integrations and project structure. "
+                            "Do not remove features or replace the whole website with a simplified version.\n\n"
+                            f"USER CHANGE REQUEST: {scoped_instruction}"
+                        )
+                    with st.spinner("AI is updating the selected page/component and preserving other project files..."):
+                        result = request_ai_file_edit(project_id, selected, scoped_instruction)
                     revised = result.get("content")
                     if not isinstance(revised, str) or not revised.strip():
                         raise RuntimeError("Qwen3 returned no revised source code.")
@@ -739,6 +783,50 @@ def _show_project_library():
         with st.expander(f"📁 {name}"):
             st.caption(f"Project ID: {project_id or 'Unavailable'}")
             st.write(project.get("summary", project.get("description", "")))
+            if project_id:
+                action_cols = st.columns([1, 1, 1])
+                with action_cols[0]:
+                    if st.button("✏️ Rename", key=f"wb_rename_toggle_{project_id}", use_container_width=True):
+                        st.session_state[f"wb_rename_open_{project_id}"] = not st.session_state.get(f"wb_rename_open_{project_id}", False)
+                with action_cols[1]:
+                    if st.button("📑 Duplicate", key=f"wb_duplicate_{project_id}", use_container_width=True):
+                        try:
+                            with st.spinner("Duplicating project and its saved versions..."):
+                                _request("POST", f"{PROJECTS_URL}/{project_id}/duplicate", timeout=60)
+                            st.session_state.pop("website_builder_projects", None)
+                            st.success("Project duplicated. The copy is available in My Projects.")
+                            st.rerun()
+                        except Exception as exc:
+                            _show_error(exc)
+                with action_cols[2]:
+                    if st.button("🗑️ Delete", key=f"wb_delete_toggle_{project_id}", use_container_width=True):
+                        st.session_state[f"wb_delete_open_{project_id}"] = not st.session_state.get(f"wb_delete_open_{project_id}", False)
+                if st.session_state.get(f"wb_rename_open_{project_id}"):
+                    rename_value = st.text_input("New project name", value=name, key=f"wb_rename_value_{project_id}", max_chars=120)
+                    if st.button("Save project name", key=f"wb_rename_save_{project_id}", type="primary"):
+                        try:
+                            _request("PATCH", f"{PROJECTS_URL}/{project_id}", payload={"project_name": rename_value.strip()}, timeout=30)
+                            st.session_state.pop("website_builder_projects", None)
+                            st.session_state[f"wb_rename_open_{project_id}"] = False
+                            st.success("Project renamed successfully.")
+                            st.rerun()
+                        except Exception as exc:
+                            _show_error(exc)
+                if st.session_state.get(f"wb_delete_open_{project_id}"):
+                    st.warning("This permanently deletes the saved project files and project record. This cannot be undone.")
+                    confirmed = st.checkbox("I understand. Permanently delete this project.", key=f"wb_delete_confirm_{project_id}")
+                    if st.button("Confirm permanent deletion", key=f"wb_delete_confirm_button_{project_id}", type="primary", disabled=not confirmed):
+                        try:
+                            _request("DELETE", f"{PROJECTS_URL}/{project_id}?confirm=true", timeout=60)
+                            st.session_state.pop("website_builder_projects", None)
+                            opened = st.session_state.get("website_builder_open_project") or {}
+                            if str(opened.get("project_id")) == str(project_id):
+                                st.session_state.pop("website_builder_open_project", None)
+                            st.session_state.pop(f"wb_delete_open_{project_id}", None)
+                            st.success("Project permanently deleted.")
+                            st.rerun()
+                        except Exception as exc:
+                            _show_error(exc)
             if project.get("builder_mode"):
                 mode_label = {"quick": "Quick Website", "business": "Business Website", "fullstack": "Full-Stack Application"}.get(project.get("builder_mode"), project.get("builder_mode"))
                 st.caption(f"Project type: {mode_label}")
@@ -775,7 +863,7 @@ def _show_project_library():
     opened = st.session_state.get("website_builder_open_project")
     if opened:
         st.divider()
-        st.markdown(f"### 🧑‍💻 Source code: {opened.get('project_name', 'Project')}")
+        st.subheader(f"🧑‍💻 Source code: {opened.get('project_name', 'Project')}")
         files = opened.get("files", {})
         if files:
             file_names = sorted(files)
@@ -1038,12 +1126,8 @@ def _show_create_project():
         "Business Website": "business",
         "Full-Stack Application": "fullstack",
     }[builder_mode_label]
-    mode_details = {
-        "quick": "A single downloadable index.html with inline styling and browser interactions. Best for landing pages, portfolios and simple brochure websites.",
-        "business": "A business website. Choose a single combined index.html frontend for easy editing, or a multi-file app when you need backend and database source code.",
-        "fullstack": "A configurable application project with a frontend, backend/API, database structure, environment configuration and setup documentation.",
-    }
-    st.info(mode_details[builder_mode])
+    # Keep the creation flow clean: project-mode guidance is conveyed by the
+    # selected controls and output options, not a repeated blue information banner.
 
     # Business Website defaults to one combined frontend file because this is
     # easiest for non-technical users to preview, edit and download. Users can
@@ -1070,12 +1154,22 @@ def _show_create_project():
         output_format = "multi_file"
         st.caption("Full-Stack Application generates a multi-file project with frontend, backend and database setup.")
 
+    # Keep the capability cards aligned with the selected output. A standalone
+    # HTML file does not generate server-side APIs or database source code.
+    if output_format == "single_html":
+        capability_cards = [
+            ("🎨", "Frontend", "Pages, layouts and responsive user experience"),
+            ("⚡", "Browser features", "HTML, CSS and JavaScript interactions"),
+            ("📄", "One-file delivery", "Easy to preview, edit and download"),
+        ]
+    else:
+        capability_cards = [
+            ("🎨", "Frontend", "Pages, layouts and user experience"),
+            ("⚙️", "Backend", "Business logic and secure APIs"),
+            ("🗄️", "Database", "Persistent application data"),
+        ]
     columns = st.columns(3)
-    for col, item in zip(columns, [
-        ("🎨", "Frontend", "Pages, layouts and user experience"),
-        ("⚙️", "Backend", "Business logic and secure APIs"),
-        ("🗄️", "Database", "Persistent application data"),
-    ]):
+    for col, item in zip(columns, capability_cards):
         with col:
             st.markdown(
                 f'<div class="wb-card"><div class="wb-card-icon">{item[0]}</div>'
@@ -1102,6 +1196,17 @@ def _show_create_project():
         height=190, max_chars=30000, label_visibility="collapsed",
         key="website_builder_description",
     )
+    description_length = len(description.strip())
+    st.caption(f"{description_length:,}/30,000 characters · Minimum 10 characters")
+    with st.expander("Tips for writing a better website prompt"):
+        st.markdown(
+            "- **Purpose:** What does the business or website offer?\n"
+            "- **Audience:** Who will use it?\n"
+            "- **Pages:** Which pages should be included?\n"
+            "- **Features:** What should visitors be able to do?\n"
+            "- **Design:** Mention preferred colours, style and examples.\n"
+            "- **Content:** Provide the business name, products and contact details you want shown."
+        )
 
     stack_mode = "automatic"
     frontend = backend = database = "auto"
@@ -1146,7 +1251,8 @@ def _show_create_project():
                 )]
 
     st.markdown('<div class="wb-heading">Step 3 · Let AI plan your website</div>', unsafe_allow_html=True)
-    if st.button("✨ Continue — let AI plan my website", type="primary", use_container_width=True, key="website_builder_generate_plan_v2"):
+    st.caption("Tribal AI will turn your description and selected options into a project blueprint. You can review the plan before generating the website.")
+    if st.button("✨ Create my website plan", type="primary", use_container_width=True, key="website_builder_generate_plan_v2"):
         if len(description.strip()) < 10:
             st.warning("Please describe your project using at least 10 characters.")
         else:
@@ -1183,17 +1289,17 @@ def _show_create_project():
         mode_names = {"quick": "Quick Website", "business": "Business Website", "fullstack": "Full-Stack Application"}
         st.markdown(
             f'''<div class="wb-result">
-            <div class="wb-result-title">📁 {plan.get("project_name", "Website Project")}</div>
-            <p>{plan.get("summary", "")}</p>
-            <span class="wb-tag">Mode: {mode_names.get(plan.get("builder_mode", "quick"), "Quick Website")}</span>
+            <div class="wb-result-title">📁 {_safe_html(plan.get("project_name", "Website Project"))}</div>
+            <p>{_safe_html(plan.get("summary", ""))}</p>
+            <span class="wb-tag">Mode: {_safe_html(mode_names.get(plan.get("builder_mode", "quick"), "Quick Website"))}</span>
             {(
                 '<span class="wb-tag">Output: Single index.html</span>'
                 '<span class="wb-tag">Backend: Not included</span>'
                 if output_format == "single_html"
                 else (
-                    f'<span class="wb-tag">Frontend: {plan.get("frontend", "N/A")}</span>'
-                    f'<span class="wb-tag">Backend: {plan.get("backend", "N/A")}</span>'
-                    f'<span class="wb-tag">Database: {plan.get("database", "N/A")}</span>'
+                    f'<span class="wb-tag">Frontend: {_safe_html(plan.get("frontend", "N/A"))}</span>'
+                    f'<span class="wb-tag">Backend: {_safe_html(plan.get("backend", "N/A"))}</span>'
+                    f'<span class="wb-tag">Database: {_safe_html(plan.get("database", "N/A"))}</span>'
                 )
             )}
             </div>''',

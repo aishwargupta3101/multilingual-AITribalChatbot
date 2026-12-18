@@ -77,7 +77,7 @@ def test_rejects_long_goal():
 async def test_runs_steps_sequentially_and_returns_all_results():
     agent, mcp = make_agent()
     plan = agent.create_plan("Find scholarships and jobs")
-    result = await agent.run(plan)
+    result = await agent.run(agent.authorize(plan))
     assert result.success is True
     assert mcp.calls == ["search_education", "search_employment"]
     assert len(result.step_results) == 2
@@ -87,7 +87,7 @@ async def test_runs_steps_sequentially_and_returns_all_results():
 async def test_stops_after_first_failed_step():
     agent, mcp = make_agent(fail_on="search_education")
     plan = agent.create_plan("Find scholarships and jobs")
-    result = await agent.run(plan)
+    result = await agent.run(agent.authorize(plan))
     assert result.success is False
     assert result.stopped_at == "step_1"
     assert mcp.calls == ["search_education"]
@@ -117,7 +117,7 @@ async def test_rejects_unmet_dependencies():
     from dataclasses import replace
     broken_step = replace(plan.steps[0], depends_on=["missing"])
     broken_plan = replace(plan, steps=[broken_step])
-    result = await agent.run(broken_plan)
+    result = await agent.run(agent.authorize(broken_plan))
     assert result.success is False
     assert "Unmet dependency" in result.error
 

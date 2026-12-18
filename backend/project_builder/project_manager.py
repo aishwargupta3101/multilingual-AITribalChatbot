@@ -5,6 +5,7 @@ import json
 import os
 import re
 import hashlib
+import shutil
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 from uuid import UUID, uuid4
@@ -179,3 +180,21 @@ def restore_project_file_version(project_id: str, filename: str, version_id: str
         raise ProjectStorageError("Selected project version is invalid.")
     update_project_file(project_id, filename, restored, reason="rollback")
     return restored
+
+
+def duplicate_project_directory(source_project_id: str, destination_project_id: str) -> None:
+    """Copy a project including source files and version history to a new ID."""
+    source = _project_dir(source_project_id)
+    destination = _project_dir(destination_project_id)
+    if not source.is_dir():
+        raise FileNotFoundError("Project files were not found.")
+    if destination.exists():
+        raise ProjectStorageError("Destination project already exists.")
+    shutil.copytree(source, destination)
+
+
+def delete_project_directory(project_id: str) -> None:
+    """Permanently remove one validated project directory."""
+    project_dir = _project_dir(project_id)
+    if project_dir.exists():
+        shutil.rmtree(project_dir)

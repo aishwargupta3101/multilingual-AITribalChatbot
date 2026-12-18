@@ -42,6 +42,8 @@ from backend.project_builder.project_manager import (
     read_project_file,
     write_project_files,
     update_project_file,
+    duplicate_project_directory,
+    delete_project_directory,
 )
 from backend.project_builder.preview_manager import (
     PreviewError,
@@ -53,6 +55,7 @@ from backend.project_builder.project_repository import (
     get_user_project,
     list_user_projects,
     update_project_metadata,
+    delete_user_project,
 )
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -76,14 +79,12 @@ class SaveProjectFileRequest(BaseModel):
 
 
 class EditProjectFileRequest(BaseModel):
-    filename: str = Field(
-        min_length=1,
-        max_length=240,
-    )
-    instruction: str = Field(
-        min_length=3,
-        max_length=12000,
-    )
+    filename: str = Field(min_length=1, max_length=240)
+    instruction: str = Field(min_length=3, max_length=12000)
+
+
+class RenameProjectRequest(BaseModel):
+    project_name: str = Field(min_length=1, max_length=120)
 def _user_id(user: dict) -> str:
     value = user.get("id")
 
@@ -650,6 +651,69 @@ async def _require_owned_project(
         )
 
     return project
+
+
+@router.patch("/projects/{project_id}")
+async def rename_user_project(
+    project_id: str, request: RenameProjectRequest, user: dict = Depends(get_current_user),
+):
+    user_id = _user_id(user)
+    await _require_owned_project(project_id, user_id)
+    name = request.project_name.strip()
+    if not name:
+        raise HTTPException(status_code=422, detail="Project name cannot be empty.")
+    updated = await update_project_metadata(project_id, user_id, {"project_name": name})
+    if not updated:
+        raise HTTPException(status_code=404, detail="Project not found.")
+    return {"status": "success", "project_id": project_id, "project_name": name}
+
+
+@router.post("/projects/{project_id}/duplicate")
+async def duplicate_user_project(project_id: str, user: dict = Depends(get_current_user)):
+    user_id = _user_id(user)
+    source = await _require_owned_project(project_id, user_id)
+    new_id = str(uuid4())
+    try:
+        duplicate_project_directory(project_id, new_id)
+        copied = dict(source)
+        copied.pop("_id", None)
+        copied.update({
+            "project_id": new_id,
+            "project_name": f"{str(source.get('project_name') or 'Untitled project')[:108]} (Copy)",
+            "status": "duplicated",
+            "version": 1,
+            # A duplicate owns independent source files; do not bind it to the
+            # original provider-hosted preview workspace.
+            "v0_chat_id": None,
+            "created_at": datetime.now(timezone.utc),
+            "updated_at": datetime.now(timezone.utc),
+        })
+        await create_project(copied)
+        return {"status": "success", "project": {"project_id": new_id, "project_name": copied["project_name"]}}
+    except Exception:
+        try:
+            delete_project_directory(new_id)
+        except Exception:
+            logger.exception("Could not clean up failed duplicate project storage.")
+        raise
+
+
+@router.delete("/projects/{project_id}")
+async def delete_user_project_route(
+    project_id: str, confirm: bool = False, user: dict = Depends(get_current_user),
+):
+    if not confirm:
+        raise HTTPException(status_code=400, detail="Pass confirm=true to permanently delete this project.")
+    user_id = _user_id(user)
+    await _require_owned_project(project_id, user_id)
+    try:
+        delete_project_directory(project_id)
+        deleted = await delete_user_project(project_id, user_id)
+        if not deleted:
+            raise HTTPException(status_code=404, detail="Project not found.")
+        return {"status": "success", "project_id": project_id, "message": "Project permanently deleted."}
+    except ProjectStorageError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.post("/projects/{project_id}/functional-audit")

@@ -1,0 +1,21 @@
+{
+  "schema_id": "tai_khamti_review_submission_v1",
+  "purpose": "One human review submission for one phrasebook review_id",
+  "required_fields": [
+    "review_id", "reviewer", "meaning_status", "script_status", "romanization_status",
+    "variety_status", "native_speaker_status", "rights_status", "consent_status",
+    "community_approval_status"
+  ],
+  "reviewer_fields": ["reviewer_id", "role_or_qualification", "reviewed_at"],
+  "status_values": {
+    "meaning_status": ["pending", "verified", "corrected", "rejected"],
+    "script_status": ["pending", "verified", "corrected", "rejected"],
+    "romanization_status": ["pending", "verified", "corrected", "rejected"],
+    "variety_status": ["pending", "confirmed", "rejected"],
+    "native_speaker_status": ["pending", "approved", "rejected"],
+    "rights_status": ["unknown", "permission_required", "approved_noncommercial", "approved_commercial", "prohibited"],
+    "consent_status": ["not_assessed", "granted", "not_required", "denied"],
+    "community_approval_status": ["pending", "approved", "rejected"]
+  },
+  "publication_policy": "All eight independent gates must pass. Approved rights, consent/exemption and community approval require evidence references. Commercial use is allowed only when rights_status is approved_commercial."
+}

@@ -1,0 +1,83 @@
+{
+  "dataset_id": "tai_khamti_india_grammar_research_cards_v1",
+  "language": "tai_khamti",
+  "language_code": "kht",
+  "dataset_status": "research_cards_pending_expert_review_not_training_data",
+  "policy": {
+    "india_variety_only": true,
+    "myanmar_varieties_separate": true,
+    "no_generated_examples": true,
+    "no_unverified_tai_khamti_translation": true,
+    "commercial_use_allowed": false
+  },
+  "sources": [
+    {
+      "source_id": "das_morphological_structure_tai_khamti_abstract_2011",
+      "title": "Morphological Structure of an Isolating Language: Tai Khamti",
+      "url": "https://selindia.org/wp-content/uploads/2022/02/ELKL-2-Abstract-Book.pdf#page=7",
+      "source_type": "conference_abstract",
+      "variety": "Tai Khamti; abstract does not fully specify field sites",
+      "access_and_rights": "Abstract-level paraphrase only; verify full paper and reuse terms before corpus ingestion."
+    },
+    {
+      "source_id": "borgohain_polysemy_mor_mài_abstract_2018",
+      "title": "Polysemy of the morpheme –mài in Tai-Khamti",
+      "url": "https://sealang.net/neils/NEILS10_abstract_book.pdf#page=10",
+      "source_type": "conference_abstract",
+      "variety": "Tai-Khamti in India and Myanmar; abstract does not establish every example as India-specific",
+      "access_and_rights": "Abstract-level paraphrase only; validate India-variety applicability and obtain item-level rights before ingestion."
+    },
+    {
+      "source_id": "das_khamti_kinship_lohit_cambridge_2008",
+      "title": "An Exploratory Study of the Terms of Relationship in Khamti of Lohit district in Arunachal Pradesh",
+      "url": "https://www.cambridge.org/core/books/abs/north-east-indian-linguistics/an-exploratory-study-of-the-terms-of-relationship-in-khamti-of-lohit-district-in-arunachal-pradesh/A67AD700C7EB9BABA4A66279861FA88C",
+      "source_type": "academic_book_chapter_metadata_and_abstract",
+      "variety": "Lohit district, Arunachal Pradesh, India",
+      "access_and_rights": "Publisher access restricted; bibliographic lead only. Do not copy chapter content without permission or a verified licence."
+    }
+  ],
+  "records": [
+    {
+      "card_id": "kht_grammar_research_0001",
+      "topic": "morphology",
+      "claim_en": "The cited abstract characterizes Tai-Khamti as an isolating language and describes much of its lexicon as monosyllabic, with compounding and reduplication as important word-formation processes.",
+      "teaching_status": "research_lead_only_not_a_learner_rule",
+      "source_id": "das_morphological_structure_tai_khamti_abstract_2011",
+      "source_locator": "Abstract in Endangered and Lesser Known Languages conference abstract book, page 7.",
+      "variety": "Tai Khamti; precise field variety requires confirmation",
+      "native_script_example": null,
+      "romanization_example": null,
+      "english_gloss": null,
+      "native_review_status": "not_reviewed",
+      "commercial_use_allowed": false
+    },
+    {
+      "card_id": "kht_grammar_research_0002",
+      "topic": "case_marking_and_polysemy",
+      "claim_en": "A conference abstract discusses the morpheme –mài as having multiple case-related functions, including accusative, locative, dative and allative uses. The exact distribution and India-variety applicability require review against the full study and local speakers.",
+      "teaching_status": "research_lead_only_not_a_learner_rule",
+      "source_id": "borgohain_polysemy_mor_mài_abstract_2018",
+      "source_locator": "NEILS10 abstract book, page 10.",
+      "variety": "Tai-Khamti; regional applicability not yet resolved",
+      "native_script_example": null,
+      "romanization_example": null,
+      "english_gloss": null,
+      "native_review_status": "not_reviewed",
+      "commercial_use_allowed": false
+    },
+    {
+      "card_id": "kht_grammar_research_0003",
+      "topic": "kinship_lexicon",
+      "claim_en": "A published study specifically examines terms of relationship used in Khamti of Lohit district, Arunachal Pradesh. The accessible publisher summary establishes the research topic, but does not provide a usable verified word list.",
+      "teaching_status": "bibliographic_lead_only_not_lexical_data",
+      "source_id": "das_khamti_kinship_lohit_cambridge_2008",
+      "source_locator": "Cambridge Core chapter summary; chapter pages 105–126.",
+      "variety": "Lohit district, Arunachal Pradesh, India",
+      "native_script_example": null,
+      "romanization_example": null,
+      "english_gloss": null,
+      "native_review_status": "not_reviewed",
+      "commercial_use_allowed": false
+    }
+  ]
+}

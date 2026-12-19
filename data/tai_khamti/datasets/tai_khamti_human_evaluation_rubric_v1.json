@@ -1,0 +1,21 @@
+{
+  "rubric_id": "tai_khamti_human_evaluation_rubric_v1",
+  "status": "protocol_only_not_results",
+  "rating_scale": ["pass", "minor_issue", "major_issue", "incorrect", "not_applicable", "not_rated"],
+  "dimensions": {
+    "meaning_accuracy": "Does the Tai Khamti item express the intended English meaning in the documented context?",
+    "script_accuracy": "Are characters, spelling, segmentation, and orthographic conventions correct for the documented variety and script?",
+    "romanization_accuracy": "Does the Romanization faithfully represent the item under the explicitly named system?",
+    "naturalness": "Would a fluent speaker naturally use this wording in the stated context?",
+    "cultural_or_contextual_appropriateness": "Is the item appropriate for the stated audience, setting, and cultural context?"
+  },
+  "review_protocol": [
+    "Record reviewer identity, qualifications, variety, locality, and evaluation date.",
+    "Evaluate the meaning, script, Romanization, naturalness, and contextual appropriateness independently.",
+    "Record evidence and issue tags for every non-pass rating.",
+    "Use a second independent reviewer for disagreements and document adjudication.",
+    "Do not calculate or publish an aggregate score until the sample and adjudication protocol are documented.",
+    "Keep rights, consent, community approval, and commercial permissions as separate publication gates."
+  ],
+  "prohibited_shortcuts": ["inventing translations", "using model output as native-speaker evidence", "treating empty fields as passes", "assuming a named reviewer is qualified without evidence", "using this rubric as a license or consent record"]
+}

@@ -1,0 +1,69 @@
+{
+  "registry_version": "1.1",
+  "language": "tai_khamti",
+  "language_code": "kht",
+  "scope": "India Tai Khamti reference seeds; Myanmar Khamti excluded unless separately labelled and validated.",
+  "rights_policy": "Publicly viewable does not imply permission for bulk copying, model training, commercial redistribution, or unrestricted RAG ingestion. These records contain short factual paraphrases and source metadata only. Commercial use remains disabled pending rights review.",
+  "sources": [
+    {
+      "source_id": "arunachal_dipro_archive_launch_2026",
+      "name": "Directorate of Information and Public Relations, Arunachal Pradesh — Tai Khamti Heritage Archive launch",
+      "url": "https://arunachalipr.gov.in/post/tai-khamti-heritage-archive-website-launched-in-namsai-arunachal-pradesh",
+      "source_kind": "government_press_release",
+      "geographic_relevance": "Namsai, Arunachal Pradesh, India",
+      "published": "2026-08-16",
+      "license_status": "reuse_terms_not_explicitly_granted",
+      "commercial_use_allowed": false,
+      "ingestion_status": "short_factual_metadata_paraphrase_only_pending_rights_review",
+      "notes": "Use only the factual launch description and stated preservation scope. Do not copy archive manuscript contents."
+    },
+    {
+      "source_id": "khamti_heritage_archive_public_site",
+      "name": "Khamti Heritage Archive — Tai Khamti Heritage and Literary Society",
+      "url": "https://khamtis.org/",
+      "source_kind": "community_archive_catalogue",
+      "geographic_relevance": "Namsai and Narayanpur collections, Arunachal Pradesh, India",
+      "published": null,
+      "license_status": "all_rights_reserved",
+      "commercial_use_allowed": false,
+      "ingestion_status": "public_catalogue_metadata_only_permission_required_for_archive_content",
+      "notes": "Website states manuscript viewing requires login, manuscripts are view-only, downloads disabled, and copyright reserved. No manuscript content is included here."
+    },
+    {
+      "source_id": "kingkham_tai_khamti_phonology_2017",
+      "name": "Wilaisak Kingkham — Tai-Khamti Phonology, Rommayasan 15(1)",
+      "url": "https://blog.bru.ac.th/wp-content/uploads/2019/07/Rommayasan_15_1.pdf#page=31",
+      "source_kind": "academic_phonology_study",
+      "geographic_relevance": "Fieldwork in Namsai, Arunachal Pradesh and Barkham, Assam, India",
+      "published": "2017",
+      "license_status": "reuse_terms_not_explicitly_granted",
+      "commercial_use_allowed": false,
+      "ingestion_status": "bibliographic_and_short_fact_paraphrase_only_pending_rights_review",
+      "notes": "Study reports a phonemic inventory for the Indian Tai Khamti variety. Its counts must not be conflated with orthographic/teaching inventories reported elsewhere."
+    },
+    {
+      "source_id": "tai_khamti_textbook_release_2023",
+      "name": "Tai Khamti language textbooks released for primary and upper-primary classes",
+      "url": "https://arunachalobserver.org/2023/12/30/tai-khamti-language-text-books-dycm-releases-for-primary-and-upper-primary-classes/",
+      "source_kind": "news_report_of_public_education_event",
+      "geographic_relevance": "Namsai, Arunachal Pradesh, India",
+      "published": "2023-12-30",
+      "license_status": "reuse_terms_not_explicitly_granted",
+      "commercial_use_allowed": false,
+      "ingestion_status": "short_factual_metadata_paraphrase_only_pending_rights_review",
+      "notes": "Report describes textbook release and revised script inventory. Counts are recorded as the report's teaching/script inventory, not as phoneme counts."
+    },
+    {
+      "source_id": "tai_khamti_heritage_archive_launch_reporting_2026",
+      "name": "Arunachal Observer — Tai Khamti heritage digitisation project launch",
+      "url": "https://arunachalobserver.org/2026/08/17/tai-khamti-heritage-digitisation-project-launched/",
+      "source_kind": "news_report_of_community_heritage_project",
+      "geographic_relevance": "Namsai and Chongkham, Arunachal Pradesh, India",
+      "published": "2026-08-17",
+      "license_status": "reuse_terms_not_explicitly_granted",
+      "commercial_use_allowed": false,
+      "ingestion_status": "short_factual_metadata_paraphrase_only_pending_rights_review",
+      "notes": "Secondary reporting on the community archive, manuscript themes, and oral-language recording initiative. Treat as a lead; seek confirmation from the community archive."
+    }
+  ]
+}

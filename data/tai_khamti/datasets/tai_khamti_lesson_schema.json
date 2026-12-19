@@ -1,0 +1,36 @@
+{
+  "schema_id": "tai_khamti_learning_lesson_schema_v1",
+  "language": "tai_khamti",
+  "language_code": "kht",
+  "status": "schema_only_no_lessons_published",
+  "display_policy": "When approved, show native script and the named Romanization side by side. Do not show an invented or unnamed Romanization.",
+  "lesson_template": {
+    "lesson_id": null,
+    "level": "beginner|elementary|intermediate|advanced",
+    "topic": null,
+    "learning_objectives_en": [],
+    "items": [
+      {
+        "item_id": null,
+        "native_script": null,
+        "romanization": null,
+        "romanization_system": null,
+        "audio_asset_id": null,
+        "english_meaning": null,
+        "part_of_speech_or_pattern": null,
+        "example_native_script": null,
+        "example_romanization": null,
+        "example_english": null,
+        "source_ids": [],
+        "native_review_status": "not_reviewed",
+        "publication_status": "draft_not_for_rag"
+      }
+    ],
+    "review": {
+      "reviewer_role": null,
+      "review_date": null,
+      "community_approval_reference": null
+    },
+    "commercial_use_allowed": false
+  }
+}

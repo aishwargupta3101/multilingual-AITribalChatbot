@@ -1,0 +1,151 @@
+{
+  "registry_version": "1.0",
+  "language": "tai_khamti",
+  "language_code": "kht",
+  "region_policy": "Do not merge India (Arunachal Pradesh/Assam) and Myanmar Khamti materials without recording and validating the variety.",
+  "sources": [
+    {
+      "source_id": "khamti_heritage_archive",
+      "name": "Khamti Heritage Archive — Tai Khamti Heritage and Literary Society",
+      "url": "https://khamtis.org/",
+      "source_kind": "community_heritage_archive",
+      "geographic_relevance": "Tai Khamti community; Namsai and Narayanpur collections, Arunachal Pradesh",
+      "content_areas": [
+        "manuscripts",
+        "scriptures",
+        "language",
+        "history",
+        "oral_traditions",
+        "customs",
+        "traditional_knowledge"
+      ],
+      "access_status": "account_required_view_only_no_download",
+      "license_status": "all_rights_reserved",
+      "ingestion_status": "permission_required",
+      "commercial_use_allowed": false,
+      "permitted_current_use": "Use public catalogue metadata to identify topics and contact the archive. Do not scrape, download, transcribe, OCR, embed, train on, redistribute, or commercially use archive content without written permission from the rights holder and relevant community authorities.",
+      "required_next_action": "Request written permission and a community-approved data-sharing agreement specifying allowed materials, transcription, translation, RAG indexing, model training, commercial use, attribution, takedown, and culturally restricted content.",
+      "notes": "The website states that manuscript viewing requires a free account, manuscripts are view-only, downloads are disabled, and copyright is reserved. Treat this as a high-priority partnership/contact source, not a bulk dataset."
+    },
+    {
+      "source_id": "morey_assam_tai_corpus",
+      "name": "Tai and Tibeto-Burman Languages of Assam — searchable corpus associated with Stephen Morey and colleagues",
+      "url": "http://sealang.net/assam/",
+      "reference_url": "https://openresearch-repository.anu.edu.au/server/api/core/bitstreams/d9f922b1-8075-44ce-aaa9-118e0d83b66a/content",
+      "source_kind": "linguistic_corpus_research",
+      "geographic_relevance": "Assam, Northeast India; corpus documentation lists Khamti among its Tai languages",
+      "content_areas": [
+        "texts",
+        "transcription",
+        "translation",
+        "lexicon",
+        "grammar",
+        "language_examples"
+      ],
+      "access_status": "searchable_downloads_reported",
+      "license_status": "not_confirmed",
+      "ingestion_status": "permission_and_item_terms_check_required",
+      "commercial_use_allowed": false,
+      "permitted_current_use": "Research the catalogue and identify relevant Khamti items. Do not bulk-download or ingest until the corpus terms and item-level rights are confirmed.",
+      "required_next_action": "Inspect the current site, identify Khamti (not Khamyang, Phake, Aiton, Ahom, or Turung) records, and obtain written confirmation of reuse, redistribution, embedding, and commercial rights.",
+      "notes": "The source description reports searchable texts and downloadable documents, but this registry does not infer an open licence from availability. Confirm the India variety and item provenance."
+    },
+    {
+      "source_id": "paradisec_sdm05_khamti_india",
+      "name": "PARADISEC collection SDM05 — Khamti (India) audio recordings",
+      "url": "https://catalog.paradisec.org.au/repository/SDM05",
+      "source_kind": "language_audio_archive",
+      "geographic_relevance": "Khamti (India); recordings described as including song and discussion about language and village life",
+      "content_areas": [
+        "audio",
+        "songs",
+        "language_discussion",
+        "village_life",
+        "speech"
+      ],
+      "access_status": "access_conditions_apply",
+      "license_status": "open_subject_to_archive_access_conditions",
+      "ingestion_status": "item_level_permission_and_consent_check_required",
+      "commercial_use_allowed": false,
+      "permitted_current_use": "Use catalogue metadata for discovery. Before downloading, transcription, speech-model use, embeddings, or redistribution, inspect each item's access conditions, rights, consent, and cultural restrictions.",
+      "required_next_action": "Review repository and item-level conditions; contact PARADISEC/depositor where terms are unclear; document speaker consent and permitted processing for each item.",
+      "notes": "A secondary catalogue describes this collection as open subject to agreeing to PARADISEC access conditions. 'Open' does not mean unrestricted commercial or model-training permission."
+    },
+    {
+      "source_id": "cambridge_khamti_kinship_chapter",
+      "name": "An Exploratory Study of the Terms of Relationship in Khamti of Lohit district in Arunachal Pradesh",
+      "url": "https://www.cambridge.org/core/books/abs/north-east-indian-linguistics/an-exploratory-study-of-the-terms-of-relationship-in-khamti-of-lohit-district-in-arunachal-pradesh/A67AD700C7EB9BABA4A66279861FA88C",
+      "source_kind": "academic_reference",
+      "geographic_relevance": "Lohit district, Arunachal Pradesh, India",
+      "content_areas": [
+        "kinship_terms",
+        "lexicon",
+        "semantics",
+        "language_description"
+      ],
+      "access_status": "publisher_access_restricted",
+      "license_status": "copyrighted_or_not_confirmed",
+      "ingestion_status": "bibliographic_lead_only",
+      "commercial_use_allowed": false,
+      "permitted_current_use": "Use bibliographic metadata to locate the research and seek lawful access. Do not copy the chapter into the knowledge base without permission or a verified licence.",
+      "required_next_action": "Seek author/publisher permission or an openly licensed author manuscript; validate any extracted terms with local speakers.",
+      "notes": "The chapter summary specifically concerns Khamti as spoken in Lohit district."
+    },
+    {
+      "source_id": "dockum_khamti_word_order_zenodo",
+      "name": "Basic word order in Tai Khamti: Language contact with Burmese",
+      "url": "https://zenodo.org/records/2532277",
+      "source_kind": "linguistic_research_presentation",
+      "geographic_relevance": "Upper Chindwin River Valley, Myanmar variety; not assumed equivalent to Arunachal Pradesh Tai Khamti",
+      "content_areas": [
+        "syntax",
+        "word_order",
+        "language_contact",
+        "dialect_variation"
+      ],
+      "access_status": "record_discoverable",
+      "license_status": "verify_record_and_file_license",
+      "ingestion_status": "research_only_pending_dialect_and_license_review",
+      "commercial_use_allowed": false,
+      "permitted_current_use": "Use as a research lead for dialect variation only. Do not mix its examples into the India variety dataset without explicit dialect labels and review.",
+      "required_next_action": "Verify the Zenodo record's current file licence and assess whether its Myanmar variety is relevant to a separately labelled dialect collection.",
+      "notes": "The presentation describes fieldwork in the Upper Chindwin River Valley, Myanmar, including more than 1,000 elicited sentences."
+    },
+    {
+      "source_id": "internal_legacy_phrasebook",
+      "name": "Existing project Tai Khamti phrasebook (user-supplied project data)",
+      "url": "",
+      "source_kind": "internal_project_dataset",
+      "geographic_relevance": "Tai Khamti; exact variety not documented",
+      "content_areas": [
+        "conversation",
+        "translation"
+      ],
+      "access_status": "local_project_file",
+      "license_status": "unknown",
+      "ingestion_status": "existing_internal_data_review_required",
+      "commercial_use_allowed": false,
+      "permitted_current_use": "Preserve and use within the existing project while provenance and rights are clarified; do not claim native-speaker verification or commercial rights.",
+      "required_next_action": "Document original author/source, contributor permissions, and native-speaker review."
+    },
+    {
+      "source_id": "internal_phase_2_4_educational_dataset",
+      "name": "Existing Phase 2.4 educational dataset (user-supplied project data)",
+      "url": "",
+      "source_kind": "internal_project_dataset",
+      "geographic_relevance": "Tai Khamti; exact variety/script not independently confirmed",
+      "content_areas": [
+        "education",
+        "AI",
+        "health",
+        "environment"
+      ],
+      "access_status": "local_project_file",
+      "license_status": "unknown",
+      "ingestion_status": "existing_internal_data_review_required",
+      "commercial_use_allowed": false,
+      "permitted_current_use": "Preserve existing records; review English factual answers and Tai Khamti translations before presenting as verified.",
+      "required_next_action": "Document original author/source, fact-check English answers, and obtain native-speaker translation review."
+    }
+  ]
+}

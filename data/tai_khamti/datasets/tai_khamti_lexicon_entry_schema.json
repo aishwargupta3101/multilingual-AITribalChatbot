@@ -1,0 +1,47 @@
+{
+  "schema_id": "tai_khamti_lexicon_entry_schema_v1",
+  "language": "tai_khamti",
+  "language_code": "kht",
+  "status": "schema_only_no_lexical_training_records",
+  "orthography_policy": "Store revised India Tai Khamti script and community-approved Romanization as separate fields. Never infer one from the other.",
+  "required_fields": [
+    "lexeme_id", "native_script_form", "romanization", "romanization_system",
+    "ipa_pronunciation", "gloss_en", "part_of_speech", "semantic_domain",
+    "variety", "source_id", "source_locator", "elicitation_method",
+    "speaker_consent_reference", "native_review_status", "reviewer_role",
+    "review_date", "commercial_use_allowed"
+  ],
+  "record_template": {
+    "lexeme_id": null,
+    "native_script_form": null,
+    "romanization": null,
+    "romanization_system": null,
+    "ipa_pronunciation": null,
+    "gloss_en": null,
+    "part_of_speech": null,
+    "semantic_domain": null,
+    "variety": "India Tai Khamti; village/community to be specified",
+    "source_id": null,
+    "source_locator": null,
+    "elicitation_method": null,
+    "speaker_consent_reference": null,
+    "audio_asset_id": null,
+    "audio_consent_scope": null,
+    "native_review_status": "not_reviewed",
+    "reviewer_role": null,
+    "review_date": null,
+    "commercial_use_allowed": false,
+    "publication_status": "draft_not_for_rag",
+    "notes": null
+  },
+  "records": [],
+  "publication_gate": [
+    "source and item-level rights documented",
+    "variety and locality recorded",
+    "native script checked against current India teaching materials",
+    "romanization system explicitly named and checked",
+    "meaning and part of speech reviewed by qualified speaker or language expert",
+    "audio has documented speaker consent and permitted use scope",
+    "commercial_use_allowed remains false unless rights are explicitly cleared"
+  ]
+}

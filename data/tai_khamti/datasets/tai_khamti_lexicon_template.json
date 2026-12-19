@@ -1,0 +1,27 @@
+{
+  "template_id": "tai_khamti_lexicon_entry_template_v1",
+  "language": "tai_khamti",
+  "language_code": "kht",
+  "status": "empty_template_not_training_data",
+  "required_fields": [
+    "lexeme_id",
+    "native_script_form",
+    "romanization",
+    "romanization_system",
+    "ipa_pronunciation",
+    "gloss_en",
+    "part_of_speech",
+    "example_native_script",
+    "example_romanization",
+    "example_translation_en",
+    "variety",
+    "source_id",
+    "speaker_consent_reference",
+    "native_review_status",
+    "reviewer_role",
+    "review_date",
+    "commercial_use_allowed"
+  ],
+  "records": [],
+  "policy": "Do not populate lexical or example fields from guesses or unverified machine translation. Require source provenance, speaker consent for recordings, and qualified community review."
+}

@@ -21,8 +21,7 @@ def render_tribal_typing_indicator() -> None:
 import re
 from api.client import APIClient
 from api.endpoints import CHAT_ENDPOINT
-from components.message import render_message, normalize_assistant_markdown
-from components.response_formatter import format_for_display
+from components.message import render_message
 
 
 def get_language():
@@ -145,60 +144,6 @@ def _requires_verified_response(question):
         "what is the value", "math", "mathematics",
     )
     return any(cue in q for cue in cues) or bool(re.search(r"\d\s*[+\-*/%]\s*\d", q))
-
-
-def ask_ai_stream(question, placeholder):
-    """Stream an English response and return the final chat data."""
-    answer_parts = []
-    final_response = None
-    for event in APIClient.chat_stream(
-            question=str(question or "").strip(),
-            session_id=st.session_state.session_id,
-            language=get_language(),
-    ):
-        event_type = event.get("type")
-        if event_type == "token":
-            token = event.get("content", "")
-            answer_parts.append(token)
-            preview = format_for_display(normalize_assistant_markdown("".join(answer_parts)), get_language())
-            placeholder.markdown(preview + " ▌")
-        elif event_type == "complete":
-            final_response = event.get("data")
-        elif event_type == "error":
-            raise ValueError(
-                event.get("message", "Streaming failed.")
-            )
-    if not isinstance(final_response, dict):
-        raise ValueError("Streaming did not return a completed response.")
-    if final_response.get("success") is False:
-        raise ValueError(
-            final_response.get("error", "Streaming failed.")
-        )
-    data = final_response.get("data")
-    if not isinstance(data, dict):
-        data = final_response
-    answer = (
-            data.get("answer")
-            or data.get("response")
-            or data.get("message")
-            or "".join(answer_parts)
-    )
-    if not answer:
-        raise ValueError("No answer found in streaming response.")
-    return {
-        "answer": answer,
-        "detected_language": data.get(
-            "detected_language",
-            "unknown"
-        ),
-        "language": data.get(
-            "language",
-            get_language()
-        ),
-        "sources": data.get("sources", []),
-        "images": data.get("images", []),
-        "timestamp": data.get("timestamp", ""),
-    }
 
 
 def clear_conversation():
@@ -934,8 +879,7 @@ def show_chat_box():
     if get_language().strip().lower() == "santali":
         st.caption(
             "Reply language: Santali (Ol Chiki). Type your question in English or Ol Chiki; answers are returned in Santali.")
-    # ChatGPT-style plus menu. This is additive; the existing chat_input and
-    # ask_ai / ask_ai_stream processing pipeline remain unchanged.
+    # ChatGPT-style plus menu; the existing chat input and ask_ai pipeline remain unchanged.
     from components.attachment_menu import render_plus_menu
     composer_col_plus, composer_col_hint = st.columns([0.55, 9.45], vertical_alignment="bottom")
     with composer_col_plus:
@@ -967,20 +911,10 @@ def show_chat_box():
     )
     with st.spinner("🌿 Tribal AI is thinking..."):
         try:
-            if (
-                    current_language in {"english", "hindi", "manipuri", "manipuri_mtei"}
-                    and not _requires_verified_response(user_input)
-            ):
-                with st.chat_message("assistant"):
-                    response_placeholder = st.empty()
-                    result = ask_ai_stream(
-                        user_input,
-                        response_placeholder,
-                    )
-            else:
-                # Math/code responses are returned only after backend validation,
-                # cleanup, and any repair attempt have completed.
-                result = ask_ai(user_input)
+            # Use the same completed-response pipeline for every first answer and
+            # regeneration. The backend finishes cleanup/repair before the UI renders
+            # the answer through components.message.render_message().
+            result = ask_ai(user_input)
             answer = result["answer"]
             detected_language = result["detected_language"]
             response_language = result["language"]

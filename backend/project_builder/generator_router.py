@@ -42,6 +42,9 @@ from backend.project_builder.project_manager import (
     read_project_file,
     write_project_files,
     update_project_file,
+    list_file_versions,
+    read_project_file_version,
+    restore_project_file_version,
     duplicate_project_directory,
     delete_project_directory,
 )
@@ -85,6 +88,11 @@ class EditProjectFileRequest(BaseModel):
 
 class RenameProjectRequest(BaseModel):
     project_name: str = Field(min_length=1, max_length=120)
+
+
+class RestoreProjectFileRequest(BaseModel):
+    filename: str = Field(min_length=1, max_length=240)
+    version_id: str = Field(min_length=1, max_length=64)
 def _user_id(user: dict) -> str:
     value = user.get("id")
 
@@ -804,6 +812,80 @@ async def save_project_source_file(
             status_code=503,
             detail=str(exc),
         ) from exc
+@router.get("/projects/{project_id}/files/versions")
+async def get_project_file_versions(
+    project_id: str,
+    filename: str,
+    user: dict = Depends(get_current_user),
+):
+    """List saved rollback points for one file owned by the authenticated user."""
+    await _require_owned_project(project_id, _user_id(user))
+    try:
+        # Confirm the requested source file exists before exposing its history.
+        read_project_file(project_id, filename)
+        versions = list_file_versions(project_id, filename)
+        return {
+            "status": "success",
+            "project_id": project_id,
+            "filename": filename,
+            "versions": versions,
+            "count": len(versions),
+        }
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ProjectStorageError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/projects/{project_id}/files/restore")
+async def restore_project_source_file_version(
+    project_id: str,
+    request: RestoreProjectFileRequest,
+    user: dict = Depends(get_current_user),
+):
+    """Restore a validated historical source version without losing the current version."""
+    user_id = _user_id(user)
+    await _require_owned_project(project_id, user_id)
+    try:
+        restored_content = read_project_file_version(
+            project_id, request.filename, request.version_id
+        )
+        validation = validate_generated_files({request.filename: restored_content})
+        if not validation.get("valid"):
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "message": "edited file did not pass validation; the saved source was preserved",
+                    "validation": validation,
+                },
+            )
+
+        restored = restore_project_file_version(
+            project_id, request.filename, request.version_id
+        )
+        paths = list_project_files(project_id)
+        await update_project_metadata(
+            project_id,
+            user_id,
+            {"files": paths, "file_count": len(paths), "status": "edited"},
+        )
+        return {
+            "status": "success",
+            "project_id": project_id,
+            "filename": request.filename,
+            "content": restored,
+            "validation": validation,
+        }
+    except HTTPException:
+        raise
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ProjectStorageError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
 @router.post("/projects/{project_id}/edit")
 async def ai_edit_project_source_file(
     project_id: str,

@@ -6,12 +6,42 @@ from components.response_formatter import format_for_display
 from components.visual_renderer import extract_mermaid_blocks, render_mermaid_diagrams
 
 def normalize_assistant_markdown(content):
-    """Normalize transport newlines only; Markdown structure is handled once downstream."""
-    content = str(content or "").replace("\\r\\n", "\\n").replace("\\r", "\\n")
-    # Some providers persist escaped newline sequences instead of real line breaks.
-    # Do not rewrite fenced code contents beyond restoring those transport escapes.
-    return content.replace("\\\\n", "\\n").strip()
-
+    """Restore transport newlines and separate known glued heading boundaries."""
+    content = str(content or "").replace("\\r\\n", "\n").replace("\\r", "\n")
+    content = content.replace("\\n", "\n")
+    # A bold section label may be glued directly to its first sentence.
+    # Protect fenced code so literal examples are not rewritten.
+    labels = ("Summary", "Conclusion", "Overview", "Definition")
+    alt = "|".join(labels)
+    parts = re.split(r"(```[^\n]*\n.*?```)", content, flags=re.S)
+    for index in range(0, len(parts), 2):
+        parts[index] = re.sub(
+            rf"\*\*({alt})\*\*(?=[A-Z])",
+            r"### \1\n\n",
+            parts[index],
+            flags=re.I,
+        )
+    content = "".join(parts)
+    labels = (
+        "Anti-Money Laundering", "Acute Myeloid Leukemia", "Typical Applications",
+        "Common Applications", "Importance with Examples", "Key Differences",
+        "Key Approaches", "Common Types", "How It Works", "Definition",
+        "Overview", "Summary", "Applications", "Examples", "Conclusion",
+    )
+    alt = "|".join(re.escape(x) for x in sorted(labels, key=len, reverse=True))
+    output, in_fence = [], False
+    for line in content.split("\n"):
+        if line.lstrip().startswith(("```", "~~~")):
+            in_fence = not in_fence
+            output.append(line)
+            continue
+        if not in_fence:
+            m = re.match(rf"^(?P<indent>\s{{0,3}})(?P<hash>#{{1,6}}\s*)(?P<label>{alt})(?P<body>[A-Z].+)$", line, re.I)
+            if m:
+                output.extend([f"{m.group('indent')}{m.group('hash').rstrip()} {m.group('label')}", "", m.group("body")])
+                continue
+        output.append(line)
+    return "\n".join(output).strip()
 
 def html_block(content):
     """Render prebuilt HTML directly, without parsing it a second time as Markdown."""

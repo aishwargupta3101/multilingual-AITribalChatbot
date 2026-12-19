@@ -1,0 +1,150 @@
+{
+  "schema_version": "1.0",
+  "purpose": "Source-aware inventory. Presence in this manifest does not imply download permission, commercial rights, or working model integration.",
+  "last_audited": "2026-12-19",
+  "datasets": [
+    {
+      "id": "local_gondi_train_csv",
+      "language": "gondi",
+      "dataset_name": "gondi-train.csv",
+      "source": "local_project_archive",
+      "modality": [
+        "text"
+      ],
+      "reported_records": 20000,
+      "availability": "present_in_uploaded_archive",
+      "license": "not_verified_in_archive",
+      "commercial_use": "not_approved",
+      "capabilities": [
+        "chat",
+        "translation"
+      ],
+      "verification": "file_presence_only",
+      "notes": "Must verify dialect, schema, provenance, duplicates and actual chatbot consumption."
+    },
+    {
+      "id": "local_tai_khamti_500",
+      "language": "tai_khamti",
+      "dataset_name": "TAI_KHAMTI_500.json",
+      "source": "local_project_archive",
+      "modality": [
+        "text"
+      ],
+      "reported_records": 500,
+      "availability": "present_in_uploaded_archive",
+      "license": "not_verified_in_archive",
+      "commercial_use": "not_approved",
+      "capabilities": [
+        "chat",
+        "rag"
+      ],
+      "verification": "file_presence_only",
+      "notes": "Keep India Tai Khamti distinct; source and script verification required."
+    },
+    {
+      "id": "local_tai_khamti_phase2_4",
+      "language": "tai_khamti",
+      "dataset_name": "tribal_knowledge_phase2_4.json",
+      "source": "local_project_archive",
+      "modality": [
+        "text"
+      ],
+      "reported_records": 50,
+      "availability": "present_in_uploaded_archive",
+      "license": "not_verified_in_archive",
+      "commercial_use": "not_approved",
+      "capabilities": [
+        "chat",
+        "rag"
+      ],
+      "verification": "file_presence_only",
+      "notes": "Additional records reported; inspect item-level provenance and duplication."
+    },
+    {
+      "id": "project_boli_ho",
+      "language": "ho",
+      "dataset_name": "Project BoLI Ho Data Transcription",
+      "source": "https://huggingface.co/datasets/project-boli/ho",
+      "modality": [
+        "audio",
+        "text"
+      ],
+      "reported_records": null,
+      "availability": "external_access_gated",
+      "license": "CC-BY-NC-SA-4.0",
+      "commercial_use": "not_allowed_without_separate_permission",
+      "capabilities": [
+        "stt"
+      ],
+      "verification": "dataset_card_reviewed",
+      "notes": "Dataset card requires contact-data sharing and identifies ASR audio/transcriptions. Not automatically suitable for TTS."
+    },
+    {
+      "id": "northeast_india_voices",
+      "language": "multi",
+      "dataset_name": "Northeast India Voices",
+      "source": "https://huggingface.co/datasets/MWirelabs/northeast-india-voices",
+      "modality": [
+        "audio",
+        "text"
+      ],
+      "reported_records": 34500,
+      "availability": "external_dataset_listing",
+      "license": "CC-BY-4.0",
+      "commercial_use": "subject_to_license_and_dataset_card",
+      "capabilities": [
+        "stt"
+      ],
+      "language_breakdown": {
+        "khasi": 14974,
+        "nagamese": 7386,
+        "mizo": 7250,
+        "kokborok": 3278,
+        "garo": 1612
+      },
+      "verification": "dataset_card_reviewed",
+      "notes": "Transcribed speech corpus. It is an ASR data lead, not proof of trained ASR or TTS-ready data. Verify consent scope, splits, speakers and audio before use."
+    },
+    {
+      "id": "adivaani_tribal_corpora",
+      "language": "multi",
+      "dataset_name": "AdiVaani language corpora/resources",
+      "source": "https://adivaani.tribal.gov.in/languages",
+      "modality": [
+        "text",
+        "audio (per language status; verify)"
+      ],
+      "reported_records": null,
+      "availability": "official_portal_resource_and_model_status_listing",
+      "license": "item_level_terms_required",
+      "commercial_use": "not_approved_until_permission_confirmed",
+      "capabilities": [
+        "chat",
+        "translation",
+        "stt",
+        "tts"
+      ],
+      "verification": "official_portal_reviewed",
+      "notes": "Portal reports capability statuses and corpus counts for selected languages. Do not assume raw dataset download or unrestricted rights."
+    },
+    {
+      "id": "adibhashaa",
+      "language": "multi",
+      "dataset_name": "AdiBhashaa",
+      "source": "https://huggingface.co/datasets/misniitdelhi/AdiBhasha",
+      "modality": [
+        "text"
+      ],
+      "reported_records": 80000,
+      "availability": "external_dataset_listing",
+      "license": "CC-BY-NC-SA-4.0",
+      "commercial_use": "not_allowed_without_separate_permission",
+      "capabilities": [
+        "chat",
+        "translation"
+      ],
+      "verification": "prior_source_review_requires_recheck",
+      "notes": "Reported Hindi-to-Bhili/Gondi/Mundari/Santali parallel corpus; verify current card, schema and record count before ingestion."
+    }
+  ]
+}

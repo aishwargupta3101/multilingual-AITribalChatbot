@@ -20,6 +20,7 @@ SUPPORTED_LANGUAGES = [
     "punjabi",
     "sanskrit",
     "santali",
+    "gondi",
     "sindhi",
     "sindhi_deva",
     "tamil",
